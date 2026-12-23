@@ -1,3 +1,5 @@
+> Documento histórico de diseño. El estado de implementación y la revisión actual están en [COCINA_BARRA.md](COCINA_BARRA.md).
+
 # Coliseo App — etapa 1: Cocina y Barra
 
 Estado actualizado al 22/12/2026: existe interfaz de Cocina/Barra en index.html, pero está deshabilitada en el candidato V33. Las migraciones disponibles no contienen sus dependencias y no se pudo acreditar el estado remoto por timeout. No activar ni publicar esta función hasta reconstruir y verificar el servidor en una base aislada. El resto de este documento conserva el diseño inicial.

@@ -94,6 +94,8 @@ const assert = require("node:assert/strict");
     .getByRole("button", { name: "Guardar cuenta", exact: true })
     .click();
   await page.locator("#staffOrders .order").waitFor();
+  await page.locator("#coliseoNotice").waitFor({ state: "visible" });
+  await page.locator("#coliseoNotice").getByRole("button", { name: "Aceptar", exact: true }).click();
   const staffCount = await page.evaluate(async () => {
     const r = await db.from("inventory_items").select("id");
     return r.data?.length;
@@ -110,7 +112,7 @@ const assert = require("node:assert/strict");
   const paymentDialog = page.getByRole("dialog", { name: "Cobrar cuenta" });
   await paymentDialog.waitFor();
   assert.equal(await paymentDialog.getByRole("option", { name: "Mixto", exact: true }).count(), 0);
-  await paymentDialog.getByLabel("Efectivo recibido").fill("250");
+  await paymentDialog.getByLabel("¿Cuánto efectivo entrega el cliente?").fill("250");
   await paymentDialog.getByText("CAMBIO A ENTREGAR: $50.00", { exact: true }).waitFor();
   await paymentDialog.getByRole("button", { name: "Confirmar cobro", exact: true }).click();
   await paymentDialog.waitFor({ state: "hidden" });
@@ -143,8 +145,10 @@ const assert = require("node:assert/strict");
   await page
     .getByRole("button", { name: "Confirmar cierre definitivo", exact: true })
     .click();
+  await page.locator("#coliseoConfirm").getByRole("button", { name: "Confirmar", exact: true }).click();
   await page.locator("#fundV31").waitFor();
-  assert.ok(dialogs.some((d) => d.includes("Cierre guardado correctamente")));
+  await page.locator("#coliseoNoticeText").getByText("Cierre guardado correctamente.", { exact: true }).waitFor();
+  await page.locator("#coliseoNotice").getByRole("button", { name: "Aceptar", exact: true }).click();
   await page.evaluate(() => abrirCortesV30());
   await page.locator("#resultadoCortesV30 .success").waitFor();
   assert.match(await page.locator("#resultadoCortesV30").textContent(), /200.00/);

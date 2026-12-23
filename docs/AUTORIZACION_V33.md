@@ -13,3 +13,7 @@ La autorización de migración no incluye publicar ni fusionar main. Consultar [
 Se autorizaron correcciones de la rama y pruebas aisladas. Se corrigieron build/tests/documentación y se delimitó el candidato V33, manteniendo Cocina/Barra y QR deshabilitados mientras su base no esté verificada. No se ejecutaron migraciones, cambios de Auth, invitaciones, publicación ni fusión de main. La correspondencia histórica no pudo volver a comprobarse en remoto por timeout; no se presenta como verificación actual.
 
 Ver [PUBLICACION_V33.md](PUBLICACION_V33.md) y [CONCILIACION_MIGRACIONES.md](CONCILIACION_MIGRACIONES.md). La habilitación de un build no autoriza un despliegue.
+
+## Conciliación del 23 de diciembre de 2026
+
+Se recuperó la lectura remota y se verificó coincidencia exacta de los 17 SQL existentes con los statements aplicados, incluidas V33 y seguridad. Se inventariaron 41 migraciones y se reconstruyó la estructura pública actual sin filas comerciales para pruebas aisladas. Se integraron en la rama las 12 mejoras del frontend publicado, sin cambiar producción. La usuaria confirmó acceso administrativo y carga de Menú, Inventario y Comandas; la cuenta Caja queda al final por su indicación. Consultar los pendientes actuales en PUBLICACION_V33.md; la autorización de trabajo en rama no incluye despliegue, invitaciones, Auth ni SQL remoto.

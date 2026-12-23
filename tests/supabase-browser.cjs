@@ -186,6 +186,8 @@ const { chromium } = require("playwright");
         errors.join(";"),
     );
   }
+  await page.locator("#coliseoNotice").waitFor({ state: "visible" });
+  await page.locator("#coliseoNotice").getByRole("button", { name: "Aceptar", exact: true }).click();
   await login("cashier");
   await page.locator("#cashierCashAccessV32").click();
   await page.fill("#fundV31", "100");
@@ -200,7 +202,7 @@ const { chromium } = require("playwright");
   const paymentDialog = page.getByRole("dialog", { name: "Cobrar cuenta" });
   await paymentDialog.waitFor();
   assert.equal(await paymentDialog.getByRole("option", { name: "Mixto", exact: true }).count(), 0);
-  await paymentDialog.getByLabel("Efectivo recibido").fill("250");
+  await paymentDialog.getByLabel("¿Cuánto efectivo entrega el cliente?").fill("250");
   await paymentDialog.getByText("CAMBIO A ENTREGAR: $50.00", { exact: true }).waitFor();
   await paymentDialog.getByRole("button", { name: "Confirmar cobro", exact: true }).click();
   await paymentDialog.waitFor({ state: "hidden" });
@@ -242,7 +244,9 @@ const { chromium } = require("playwright");
   await page
     .getByRole("button", { name: "Confirmar cierre definitivo", exact: true })
     .click();
+  await page.locator("#coliseoConfirm").getByRole("button", { name: "Confirmar", exact: true }).click();
   await page.locator("#fundV31").waitFor();
+  await page.locator("#coliseoNotice").getByRole("button", { name: "Aceptar", exact: true }).click();
   await page.evaluate(() => openManagement("finance"));
   assert.ok(
     (await page.locator("#mg-list").textContent()).includes(

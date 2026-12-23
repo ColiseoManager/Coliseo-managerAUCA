@@ -25,7 +25,7 @@ const walk = (dir, prefix = "") => fs.readdirSync(dir, { withFileTypes: true }).
   assert.equal(entry.isSymbolicLink(), false);
   return entry.isDirectory() ? walk(path.join(dir, entry.name), name + "/") : [name];
 });
-const sourceFiles = ["index.html", "menu-qr.html", "js/management.js", "js/features.js", "manifest.webmanifest", "sw.js", "icons/icon.svg"];
+const sourceFiles = ["index.html", "menu-qr.html", "js/management.js", "js/features.js", "js/team.js", "js/reports.js", "manifest.webmanifest", "sw.js", "icons/icon.svg"];
 assert.deepEqual(walk(dist).sort(), [...sourceFiles, "vendor/supabase-js.js"].sort());
 for (const file of sourceFiles) {
   const content = fs.readFileSync(path.join(dist, file), "utf8");
@@ -79,4 +79,4 @@ try {
   fs.renameSync(saved, dist);
   fs.rmSync(target, { recursive: true, force: true });
 }
-console.log("PASS: build protegido, ocho archivos auditados, SDK local exacto, sintaxis HTML/JS, PWA, alcance V33, sin residuos demo/release y sin seguir enlaces dist.");
+console.log("PASS: build protegido, diez archivos auditados, SDK local exacto, sintaxis HTML/JS, PWA, alcance V33, sin residuos demo/release y sin seguir enlaces dist.");

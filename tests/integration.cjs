@@ -12,7 +12,10 @@ const ids = {
 };
 (async () => {
   const pg = new PGlite();
-  await pg.exec(createSQL());
+  const currentSchema = process.argv.includes("--current-schema");
+  await pg.exec(currentSchema
+    ? createSQL({ source: require("./fixtures/schema-2026-12-23.json"), patches: false })
+    : createSQL());
   await pg.exec(
     fs.readFileSync(
       require("node:path").join(__dirname, "../preview/seed.sql"),

@@ -24,3 +24,11 @@ Este procedimiento prepara una revisión; no ejecuta cambios remotos. El fronten
 9. Presentar el plan concreto, resultados y reversión para autorización. Solo después ejecutar la operación aprobada y verificar historial y esquema; no mezclarla con la publicación del frontend.
 
 Durante la revisión del 22/12/2026 las consultas de migraciones y SQL remoto agotaron tiempo de conexión. No se reparó historial, renombraron migraciones ni emitió db push. `scripts/prepare-migration.cjs` ahora rechaza regenerar V33 cuando el manifiesto la registra aplicada.
+
+## Lectura recuperada el 23/12/2026
+
+La revisión de solo lectura confirmó 41 migraciones. Los 17 SQL existentes coinciden byte por byte con el único statement de su entrada remota, incluyendo las dos correspondencias de versión anteriores. El inventario y sus hashes se registran en migration-audit-2026-12-23.json; no se actualizó el checked_at de la evidencia histórica.
+
+Los 24 SQL posteriores se recuperaron para cotejo privado; algunos contienen identificadores de filas o clasifican registros existentes como pruebas. No se incorporaron esos statements al repositorio público, no se marcaron como pendientes ni se reaplicaron. La carpeta de migraciones sigue incompleta para db push. Mantener el procedimiento anterior y usar el historial privado canónico si en el futuro se prepara una operación de base expresamente autorizada.
+
+El snapshot schema-2026-12-23.json permite reproducir el estado de estructura y permisos sin datos comerciales. Probar ese snapshot no acredita que se haya reproducido toda la secuencia histórica desde cero ni sustituye un respaldo restaurable de Auth, Storage y datos.

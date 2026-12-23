@@ -1,64 +1,74 @@
-# Publicación V33 — revisión del 22 de diciembre de 2026
+# Publicación V33 — conciliación del 23 de diciembre de 2026
 
-Estado: cambios de preparación autorizados en la rama del PR #1; sin fusión de main, publicación, migraciones, cambios de Auth ni invitaciones en esta revisión. Esta página reemplaza las instrucciones de publicación anteriores; la revisión inicial se conserva en REVISION.md.
+Estado: preparación autorizada en la rama del PR #1, sin publicar, fusionar main, ejecutar migraciones, modificar Auth ni enviar invitaciones. **La cuenta Caja se deja al final por indicación de la usuaria.**
 
-## Alcance del candidato
+## Código conciliado
 
-Se conservan Comandas, Menú, Inventario, Ventas y los módulos V33 de Finanzas, Servicios, Mantenimiento, Reservaciones y Caja diaria. Cocina/Barra, nuevos pagos mixtos y pedidos QR permanecen en el código, **deshabilitados** por `js/features.js` y rechazados por el perfil de build V33 si se habilitan. No se han eliminado esos desarrollos.
+Se integraron los 12 commits del frontend publicado `bae9554e6408ce3314f69f843dc7937e2586d80b` con el candidato `9819f837778aa99a83888aa957310e6ea0b8fb71`. El resultado incluye usuarios y permisos, reportes por fechas/productos y exportación CSV, atribución y unidades de inventario, conciliación financiera y de pagos mixtos, y las correcciones de preparación y diálogos. Se conserva el código de ambos desarrollos; los conflictos se resolvieron sin reemplazar el SDK local ni los controles de build.
 
-Las 17 migraciones disponibles no definen las dependencias nuevas de preparación/QR. El proyecto Supabase respondió ACTIVE_HEALTHY, pero listar migraciones y ejecutar consultas de metadatos agotó el tiempo de conexión durante esta revisión. No se concluye que las dependencias falten en producción: su estado remoto no pudo acreditarse. Su activación exige recuperar el esquema real, incorporarlo a un historial reproducible y comprobar roles, RLS, estados, propiedad e idempotencia en un entorno aislado.
+La configuración del perfil V33 continúa siendo conservadora: Cocina/Barra, QR y **nuevos** pagos mixtos se conservan en el código y se prueban en aislamiento, pero sus indicadores siguen deshabilitados en `js/features.js`. Esta es una reducción funcional deliberada frente al código publicado y debe resolverse mediante aceptación de roles y selección explícita de alcance antes de desplegar. No declarar que este perfil ofrece todas las funciones operativas de la rama publicada. Las lecturas de pagos mixtos históricos sí se conservan y concilian.
 
-El menú QR deshabilitado no ofrece registro ni pedidos y no crea un cliente Supabase. Las funciones del panel deshabilitadas tampoco consultan ni mutan la base. Los indicadores del navegador delimitan el alcance; no sustituyen autorización del servidor.
+## Base actual: lectura recuperada
 
-Las consultas de Caja y ventas leen las columnas existentes sin exigir `is_test`; cuando la marca existe se conserva su exclusión. `order_payments` solo se consulta si hay pagos mixtos históricos relevantes. No se habilita crear nuevos pagos mixtos hasta acreditar su RPC y su compatibilidad con el cierre del servidor. Los reportes no deben usarse para cerrar datos mixtos sin esa validación.
+El 23/12/2026 se recuperó el acceso de solo lectura. La instantánea de metadatos registra PostgreSQL 17.12, 41 migraciones, 33 tablas públicas, 48 funciones, 54 políticas y 7 vistas. Las 33 tablas tienen RLS y las 7 vistas usan `security_invoker=true`.
 
-El modal de efectivo conserva el cálculo de cambio y la confirmación explícita. La regresión móvil ahora recorre ese modal; no sustituye el cobro por una llamada directa a RPC.
+Los 15 SQL originales, V33 y refuerzo coinciden **byte por byte** con los statements registrados remotamente. V33 ya figura aplicada como `20261017052418`; el refuerzo, como `20261017060626`. No reaplicar ninguno ni ejecutar propuestas de docs/sql. Los prefijos locales históricos se conservaron; no se reparó el registro remoto.
 
-## Build y separación de entornos
+Se identificaron 24 migraciones posteriores, incluidas preparación, QR, pagos mixtos, finanzas y restricciones de ejecución anónima. `docs/migration-audit-2026-12-23.json` registra todas las versiones y hashes, sin incluir statements que contienen identificadores de filas comerciales. Los 24 archivos no se añadieron a la carpeta pública de migraciones: el repositorio sigue sin ser un historial completo apto para db push.
 
-`vercel.json` y `vercel.release.json` seleccionan `npm run build:release`, salida `dist`, CSP para el proyecto AUCA y `git.deploymentEnabled=false`. No se ha verificado ni cambiado la configuración remota de Vercel. Mantener los despliegues Git desactivados.
+Algunas migraciones posteriores clasifican registros existentes como pruebas o rectifican cierres concretos. Reejecutarlas podría excluir ventas reales o alterar resultados. No usar replay remoto como mecanismo de conciliación.
 
-El build real exige `COLISEO_RELEASE_AUTHORIZED=v33-reviewed`; esta variable permite construir, **no constituye aprobación de publicación**. No ejecuta SQL. Su lista cerrada contiene:
+`tests/fixtures/schema-2026-12-23.json` contiene solo estructura y permisos actuales, sin filas comerciales, usuarios Auth, contraseñas, claves o datos de Storage. Sirve para reconstrucción y pruebas locales. No es un respaldo de datos ni demuestra recuperación integral.
 
-- `index.html`, `menu-qr.html`.
-- `js/management.js`, `js/features.js`.
-- `manifest.webmanifest`, `sw.js`, `icons/icon.svg`.
-- `vendor/supabase-js.js`, copiado del paquete de versión exacta fijada en el lockfile.
+## Verificaciones
 
-No se incluyen PGlite, semillas, fixtures, respaldos, archivos privados o claves de servicio. Solo se conserva la clave publicable del navegador. El SDK se sirve localmente; se retiró el permiso de scripts de jsDelivr en la CSP de release.
+`npm run verify` reúne:
 
-Los builds de demo y release reemplazan `dist` completo tras preparar los archivos en un directorio temporal. Se rechaza `dist` cuando es un enlace simbólico. No construir simultáneamente en el mismo checkout. La demo sustituye el SDK, URL y clave por el motor aislado, elimina residuos del release y rechaza el entorno production.
+- Suite histórica de SQL, RLS, propiedad, inventario, ventas, caja y migraciones.
+- Reconstrucción del snapshot actual **sin reaplicar parches históricos**, comparación de permisos efectivos, Cocina/Barra por estación y transiciones, pagos mixtos y corte, catálogo QR limitado, aprobación de mesa e idempotencia.
+- Integración completa sobre el snapshot actual con datos ficticios.
+- Finanzas, usuarios, preparación, inventario y reportes recuperados de la rama publicada.
+- SDK real y perfil deshabilitado sin conexiones a producción; build/CSP/PWA y aislamiento.
+- Demo móvil con PostgreSQL local, comanda/cobro, reservaciones, módulos y cierre. Los tests recorren los diálogos vigentes de confirmación y éxito.
 
-## Evidencia y límites
+Consultar `VALIDACION_2026-12-23.md` y el resultado del commit final en Actions. Los checks anteriores de `9819f83` no se presentan como resultado del nuevo commit. Las pruebas de Auth/JWT/PostgREST en contenedores siguen siendo adicionales: no hay Docker en este entorno.
 
-`npm run verify` ejecuta las pruebas del navegador con simulación, SQL/RLS sobre el snapshot aislado, V33 repetida/reversión/reaplicación, cotejo de hashes locales, alcance deshabilitado con el SDK real, lista del artefacto/CSP/PWA y demo móvil con PGlite. Consultar el resultado del commit concreto; la existencia de scripts o un estado Vercel Ready no acredita que hayan pasado.
+La usuaria confirmó inicio de sesión como administradora y carga correcta de Menú, Inventario y Comandas en el sitio actual. Esto acredita su acceso y esas lecturas; no acredita logout, cobros, escrituras administrativas, Personal ni Caja.
 
-Las pruebas adicionales históricas con Auth/JWT, PostgREST y PostgreSQL 17 en contenedores no se confunden con login/logout de cuentas comerciales reales. No se repitieron en esta revisión: el entorno no dispone de Docker. `tests/supabase-browser.cjs` usa por defecto el mismo SDK fijado que el build.
+## Seguridad actual
 
-La evidencia histórica documenta V33 remota `20261017052418` y refuerzo `20261017060626`, comparación de 25 tablas/49 filas y restauración de un respaldo lógico privado. **Son datos de octubre, no una fotografía vigente.** Ese respaldo excluye credenciales/sesiones de Auth y Storage y no acredita recuperación completa del proyecto. El cotejo local de hashes no comprueba el historial remoto. Ver CONCILIACION_MIGRACIONES.md.
+El asesor de seguridad informó 43 funciones SECURITY DEFINER ejecutables por authenticated, una por anon (`public_qr_menu()`) y protección de contraseñas filtradas desactivada. No son los 23 avisos del informe de octubre.
 
-La revisión histórica reportó 23 avisos de funciones SECURITY DEFINER accesibles a authenticated y protección de contraseñas filtradas desactivada. Revalidar su estado y los controles internos por rol/propiedad antes de aceptar el riesgo; no retirar permisos indiscriminadamente.
+El catálogo público se probó con datos ficticios: devuelve únicamente id, nombre, precio y negocio. Las ACL y los controles de rol/propiedad de las rutas críticas se probaron sobre la estructura actual. Los 43 avisos no se declaran cerrados por ese resultado: deben evaluarse por función y según el alcance operativo. No revocar permisos indiscriminadamente. [Asesor de funciones autenticadas](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable). [Asesor de funciones anónimas](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable).
 
-## Pendientes antes de publicar
+No se cambió la política de altas ni la protección de contraseñas. El panel privado de Supabase exige una sesión que no está disponible en el navegador de trabajo; URLs, SMTP, configuración de altas y respaldo vigente no pudieron verificarse allí. El acceso de la usuaria a la app no equivale a acceso al panel de Supabase.
 
-1. Recuperar lectura de Supabase y cotejar funciones, RPC, RLS y permisos requeridos por V33 con el candidato. No aplicar migraciones para resolver errores de conexión.
-2. Revisar en el panel privado de Auth Site URL, redirects permitidos e invitaciones/recuperación para `https://coliseo-manager.vercel.app`, SMTP y entrega de correo. Conservar URLs legítimas; evitar comodines amplios.
-3. Decidir la política de altas. QR está deshabilitado en este candidato, pero antes de desactivar el registro global hay que comprobar si otro frontend activo admite clientes. No cambiar esa política automáticamente. Revisar protección de contraseñas filtradas según plan.
-4. Los titulares de Administrador y Personal prueban login/logout real, perfiles y accesos permitidos/denegados. No solicitar ni compartir contraseñas.
-5. Crear o validar Caja: requiere nombre y correo del titular; comprobar que no exista antes de invitar. Toda invitación requiere confirmación explícita previa al envío. El titular establece la contraseña mediante enlace seguro. Confirmar UUID/perfil, asignar únicamente role=cashier y active=true por operador autorizado. Caja abre turno, registra movimientos y cobra; Administrador realiza el cierre definitivo. No generar ventas ficticias en producción.
-6. Comprobar acceso al frontend anterior y capacidad de restaurarlo. Verificar respaldos actuales y definir por separado recuperación de Auth y Storage.
-7. Seleccionar un SHA final, aprobar el despliegue concreto y documentar el responsable. La autorización para modificar esta rama no se usa como autorización automática para fusionar, publicar o migrar.
+## Artefacto y entornos
 
-## Publicación controlada, una vez cerrados los pendientes
+`vercel.json` selecciona `npm run build:release`, salida dist y `git.deploymentEnabled=false`. La habilitación `COLISEO_RELEASE_AUTHORIZED=v33-reviewed` permite construir y no autoriza publicar. No se cambió la configuración remota de Vercel.
 
-- En un checkout limpio del SHA aprobado, instalar con `npm ci --ignore-scripts` y ejecutar `npm run verify`.
-- Construir después el release con la habilitación explícita; las pruebas de demo dejan otro contenido en dist. Revisar que el artefacto final contiene los ocho archivos de release y el SDK fijado.
-- Confirmar proyecto/equipo/dominio Vercel, comando de build, salida y cabeceras efectivas. Publicar solamente frontend, sin `db push` ni SQL y sin pruebas que creen pagos o comandas comerciales.
-- Comprobar inicio/cierre de sesión, perfiles, lectura permitida, módulos y actualización PWA desde dispositivos existentes. Vigilar errores de Auth/PostgREST y consola.
-- Si falla, restaurar el frontend anterior. No ejecutar rollback-v33.sql como parte de la reversión del frontend.
+El release contiene 10 archivos:
 
-La comanda abierta documentada en octubre no puede asumirse vigente ni cerrarse automáticamente. Las cuentas abiertas se resuelven por el flujo comercial normal y no son, por sí solas, impedimento para desplegar frontend compatible.
+- index.html y menu-qr.html.
+- js/management.js, js/features.js, js/team.js y js/reports.js.
+- manifest.webmanifest, sw.js e icons/icon.svg.
+- vendor/supabase-js.js, versión exacta 2.121.0 fijada en el lockfile.
 
-## Límites funcionales
+Quedan fuera los snapshots, SQL, fixtures, semillas, archivos privados y PGlite. La demo reemplaza dist y elimina los activos reales; por ello el release final se construye **después** de las pruebas de demo. No ejecutar builds simultáneos en el mismo checkout.
 
-Finanzas calcula resultado parcial, no utilidad contable neta. Servicios registra pagos realizados, sin cargos automáticos. Los anticipos de reservación son referencias y no generan ventas/caja; no existe bloqueo de aforo/recurso. Cocina/Barra y QR requieren otra validación antes de activarse.
+## Pendientes para publicar, con Caja al final
+
+1. Cerrar el alcance funcional y la aceptación de Cocina/Barra, QR y nuevos pagos mixtos, y validar roles necesarios sin solicitar contraseñas ni crear datos ficticios en producción.
+2. Revisar en el panel privado Site URL, redirects de recuperación/invitación y SMTP para el dominio legítimo. La entrega de correos no se prueba enviando mensajes sin confirmación explícita.
+3. Verificar respaldo vigente y restauración, delimitando por separado Auth y Storage. La evidencia privada de octubre no acredita recuperación actual.
+4. Revisar avisos de seguridad, cabeceras/configuración efectiva de Vercel y protección de main. El conector no pudo leer la protección de main por permisos; no asumir que esté ausente.
+5. Fijar el SHA final, comprobar CI y preparar el release exacto. Confirmar publicación concreta cuando se haya cerrado lo anterior. No usar esta autorización de trabajo en rama para publicar.
+6. **Al final: cuenta Caja y aceptación operativa.** Verificar si ya existe; si falta, obtener nombre y correo del titular. Toda invitación exige confirmación previa. Comprobar perfil, role=cashier y active=true; el titular establece su contraseña por enlace seguro. Caja registra cobros y movimientos; Administración realiza el cierre definitivo.
+
+## Publicación y reversión
+
+Publicar únicamente el frontend aprobado, sin db push, SQL o modificaciones de Auth. Verificar acceso, lecturas, módulos y actualización PWA desde dispositivos existentes. Si falla, restaurar el frontend anterior; no ejecutar rollback-v33.sql para revertir el frontend.
+
+El dominio `coliseo-manager.vercel.app` se volvió a consultar y sigue asociado al despliegue `dpl_3BGA1cKhDxp42aqSxKfHKZD8PdFm`, código publicado `bae9554e...`. Vercel lo identifica como candidato de rollback; no se ejecutó una reversión. Las cuentas abiertas se atienden por el flujo normal y no son por sí solas impedimento para desplegar un frontend compatible.
+
+Finanzas presenta un resultado parcial, no utilidad neta; Servicios registra pagos realizados; los anticipos de reservación son referencias que no generan ventas/caja ni bloquean aforo.

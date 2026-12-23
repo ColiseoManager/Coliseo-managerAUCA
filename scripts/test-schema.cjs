@@ -34,16 +34,36 @@ function createSQL({
   ))
     sql += `alter table ${c.table} add constraint ${ident(c.name)} ${c.definition};\n`;
   for (const f of schema.functions) sql += f.sql + ";\n";
-  for (const v of schema.views)
+  const remainingViews = [...schema.views];
+  while (remainingViews.length) {
+    const index = remainingViews.findIndex((view) => !remainingViews.some((dependency) =>
+      dependency !== view && new RegExp(`\\b(?:from|join)\\s+(?:public\\.)?"?${dependency.name}"?\\b`, "i").test(view.sql)));
+    if (index < 0) throw Error("Dependencias circulares de vistas en el snapshot aislado");
+    const [v] = remainingViews.splice(index, 1);
     sql += `create view public.${ident(v.name)}${v.options ? " with (" + v.options.join(",") + ")" : ""} as ${v.sql}\n`;
+  }
   for (const t of schema.triggers || []) sql += t + ";\n";
   for (const i of schema.indexes || []) sql += i + ";\n";
   for (const t of schema.tables.filter((t) => t.rls))
     sql += `alter table public.${ident(t.name)} enable row level security;\n`;
   for (const p of schema.policies)
     sql += `create policy ${ident(p.policyname)} on public.${ident(p.tablename)} as ${p.permissive} for ${p.cmd} to ${p.roles.map(ident).join(",")}${p.qual ? " using (" + p.qual + ")" : ""}${p.with_check ? " with check (" + p.with_check + ")" : ""};\n`;
-  sql +=
-    "grant select,insert,update,delete on all tables in schema public to authenticated,anon;\n";
+  if (schema.grants) {
+    for (const g of schema.grants) {
+      if (!["anon", "authenticated"].includes(g.grantee) ||
+          !["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"].includes(g.privilege_type))
+        throw Error("Permiso de tabla inesperado en snapshot aislado");
+      sql += `grant ${g.privilege_type} on public.${ident(g.table_name)} to ${ident(g.grantee)};\n`;
+    }
+    sql += "revoke execute on all functions in schema public from public,anon,authenticated;\n";
+    for (const f of schema.functions) {
+      for (const role of ["anon", "authenticated"])
+        if (f[role + "_execute"])
+          sql += `grant execute on function public.${ident(f.name)}(${f.identity}) to ${ident(role)};\n`;
+    }
+  } else {
+    sql += "grant select,insert,update,delete on all tables in schema public to authenticated,anon;\n";
+  }
   if (patches) {
     const directory = path.join(__dirname, "../supabase/migrations");
     const pending = fs

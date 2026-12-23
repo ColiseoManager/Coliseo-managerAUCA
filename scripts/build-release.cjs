@@ -9,7 +9,7 @@ if (process.env.COLISEO_RELEASE_OUTPUT)
 const root = path.resolve(__dirname, "..");
 const sdk = require("./browser-sdk.cjs");
 const files = [
-  "index.html", "menu-qr.html", "js/management.js", "js/features.js",
+  "index.html", "menu-qr.html", "js/management.js", "js/features.js", "js/team.js", "js/reports.js",
   "manifest.webmanifest", "sw.js", "icons/icon.svg",
 ];
 const sources = files.map((file) => [file, fs.readFileSync(path.join(root, file), "utf8")]);
@@ -26,7 +26,7 @@ for (const [file, content] of sources.filter(([file]) => file.endsWith(".html"))
 const scope = { window: {}, document: { addEventListener() {} }, alert() {} };
 vm.runInNewContext(sources.find(([file]) => file === "js/features.js")[1], scope);
 if (scope.window.ColiseoFeatures.enabled("preparation") || scope.window.ColiseoFeatures.enabled("qr") || scope.window.ColiseoFeatures.enabled("mixedPayments"))
-  throw Error("El perfil V33 no admite Cocina/Barra, QR ni nuevos pagos mixtos sin una revisión de base y pruebas propias.");
+  throw Error("El perfil V33 conservador mantiene Cocina/Barra, QR y nuevos pagos mixtos deshabilitados hasta cerrar su aceptación operativa.");
 require("./build-output.cjs")(root, ".release-build-", (staging) => {
   for (const [file, content] of sources) {
     const dest = path.join(staging, file);

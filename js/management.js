@@ -71,15 +71,15 @@
   function select(name, label, values) {
     return `<label for="mg-${name}">${label}</label><select id="mg-${name}" name="${name}">${options(values)}</select>`;
   }
-  async function rows(table, dateColumn, from, to) {
+  async function rows(table, dateColumn, from, to, sortColumns = ["id"]) {
     const all = [];
     for (let offset = 0; ; offset += 500) {
       let q = db
         .from(table)
         .select("*")
-        .order(dateColumn)
-        .order("id")
-        .range(offset, offset + 499);
+        .order(dateColumn);
+      for (const column of sortColumns) q = q.order(column);
+      q = q.range(offset, offset + 499);
       if (from) q = q.gte(dateColumn, from);
       if (to) q = q.lte(dateColumn, to);
       const { data, error } = await q;
@@ -265,26 +265,84 @@
       );
   }
   async function finance(from, to, token) {
-    const [orders, services, maintenance, movements, sessions] =
+    const [orders, services, maintenance, movements, sessions, splits, purchases, manualSales] =
       await Promise.all([
         rows("orders", "business_date", from, to),
         rows("operating_expenses", "expense_date", from, to),
         rows("maintenance_expenses", "expense_date", from, to),
         rows("cash_movements_v31", "created_at"),
         rows("cash_sessions_v31", "business_date", from, to),
+        rows("v_order_business_split", "business_date", from, to, ["order_id", "business"]),
+        rows("expenses", "expense_date", from, to),
+        rows("sales", "business_date", from, to),
       ]);
     if (token !== loading) return;
     const closed = orders.filter((r) => r.status === "closed" && !r.is_test);
     const sum = (rs, key) =>
       rs.reduce((s, r) => s + Math.round(Number(r[key] || 0) * 100), 0) / 100;
-    const sales = sum(closed, "total"),
-      operating = sum(services, "amount"),
-      maint = sum(maintenance, "amount");
-    el("mg-list").innerHTML = `<div class="summary">${[
-      ["Ventas cobradas", sales],
-      ["Servicios pagados", operating],
-      ["Mantenimiento pagado", maint],
-      ["Ventas menos gastos registrados", sales - operating - maint],
+    const hasMixedPayments = closed.some(
+      (order) => String(order.payment_method || "").trim().toLowerCase() === "mixto",
+    );
+    const payments = hasMixedPayments ? await rows("order_payments", "order_id") : [];
+    if (token !== loading) return;
+    const paymentsByOrder = new Map();
+    for (const payment of payments) {
+      const breakdown = paymentsByOrder.get(payment.order_id) || [];
+      breakdown.push({ method: payment.method, total: payment.amount });
+      paymentsByOrder.set(payment.order_id, breakdown);
+    }
+    const paymentTotals = closed.flatMap((order) =>
+      paymentsByOrder.get(order.id) || [
+        { method: order.payment_method, total: order.total },
+      ],
+    );
+    paymentTotals.push(...manualSales.map((sale) => ({ method: sale.payment_method, total: sale.amount })));
+    const paymentMethod = (payment) =>
+      String(payment.method || "").trim().toLowerCase();
+    const businessScope = (name) => {
+      const normalized = String(name || "").trim().toLowerCase().replace(/[’']/g, "");
+      if (normalized === "cuervos pizza") return "Cuervos Pizza";
+      if (["el clúb", "el club"].includes(normalized)) return "EL CLúB";
+      if (["", "coliseo", "coliseo general", "coliseo food park"].includes(normalized)) return "Coliseo General";
+      throw Error("Negocio no reconocido: " + name);
+    };
+    const closedIds = new Set(closed.map((order) => order.id));
+    const paidSplits = splits.filter((split) => closedIds.has(split.order_id));
+    const splitTotals = new Map();
+    for (const split of paidSplits) {
+      const cents = Math.round(Number(split.net_business) * 100);
+      splitTotals.set(split.order_id, (splitTotals.get(split.order_id) ?? 0) + cents);
+    }
+    const inconsistent = closed.some((order) =>
+      splitTotals.has(order.id)
+      && splitTotals.get(order.id) !== Math.round(Number(order.total) * 100),
+    );
+    if (inconsistent) {
+      throw Error("Hay cuentas cuyo desglose por negocio no coincide con el total cobrado.");
+    }
+    const unallocated = closed.filter((order) => !splitTotals.has(order.id));
+    const businesses = scopes.map((scope) => {
+      const belongs = (name) => businessScope(name) === scope;
+      const ordersTotal = sum(paidSplits.filter((row) => belongs(row.business)), "net_business")
+        + sum(unallocated.filter((row) => belongs(row.business)), "total");
+      const manualTotal = sum(manualSales.filter((row) => belongs(row.business)), "amount");
+      const costs = sum(services.filter((row) => belongs(row.scope)), "amount")
+        + sum(maintenance.filter((row) => belongs(row.scope)), "amount")
+        + sum(purchases.filter((row) => belongs(row.business)), "amount");
+      return {
+        name: scope === "Coliseo General" ? "Coliseo Food Park" : businessName(scope),
+        sales: ordersTotal + manualTotal,
+        costs,
+      };
+    });
+    const sales = sum(businesses, "sales");
+    const costs = sum(businesses, "costs");
+    const exportRows = [["Desde", "Hasta", "Negocio", "Ventas", "Gastos", "Saldo"], ...businesses.map(b => [from, to, b.name, b.sales.toFixed(2), b.costs.toFixed(2), (b.sales - b.costs).toFixed(2)]), [from, to, "Consolidado general", sales.toFixed(2), costs.toFixed(2), (sales - costs).toFixed(2)]];
+    el("mg-list").innerHTML = `<button id="mg-export" class="dark">Descargar resultados CSV</button><h3>Consolidado general</h3><div class="summary">${[
+      ["Ventas cobradas", sum(closed, "total")],
+      ["Ventas registradas manualmente", sum(manualSales, "amount")],
+      ["Gastos registrados", costs],
+      ["Ventas menos gastos registrados", sales - costs],
     ]
       .map(
         ([title, value]) =>
@@ -292,7 +350,7 @@
       )
       .join(
         "",
-      )}</div><div class="notice">Resultado parcial: no incluye costo de mercancía, impuestos ni nómina sin registrar. Los anticipos de reservaciones no se suman a ventas. El fondo, entradas y retiros de caja no son ingresos ni gastos operativos.</div><h3>Ventas por método de pago</h3>${[
+      )}</div><div class="notice">Resultado parcial: no incluye costo de mercancía, impuestos ni nómina sin registrar. Los anticipos de reservaciones no se suman a ventas. El fondo, entradas y retiros de caja no son ingresos ni gastos operativos.</div><h3>Ventas por método de pago (incluye registros manuales)</h3>${[
       "Efectivo",
       "Tarjeta",
       "Transferencia",
@@ -301,48 +359,42 @@
         (p) =>
           `<div class="card">${p}: <b>${money(
             sum(
-              closed.filter(
-                (r) =>
-                  String(r.payment_method).trim().toLowerCase() ===
-                  p.toLowerCase(),
-              ),
+              paymentTotals.filter((r) => paymentMethod(r) === p.toLowerCase()),
               "total",
             ),
           )}</b></div>`,
       )
       .join("")}<div class="card">Otros métodos: ${money(
       sum(
-        closed.filter(
-          (r) =>
-            !["efectivo", "tarjeta", "transferencia"].includes(
-              String(r.payment_method).trim().toLowerCase(),
-            ),
+        paymentTotals.filter((r) =>
+          !["efectivo", "tarjeta", "transferencia"].includes(paymentMethod(r)),
         ),
         "total",
       ),
-    )}</div><h3>Gastos por negocio</h3>${scopes
-      .map(
-        (s) =>
-          `<div class="card">${esc(businessName(s))}: ${money(
-            sum(
-              services.filter((r) => r.scope === s),
-              "amount",
-            ) +
-              sum(
-                maintenance.filter((r) => r.scope === s),
-                "amount",
-              ),
-          )}</div>`,
+    )}</div><h3>Resultados por negocio</h3>${businesses
+      .map(({ name, sales, costs }) =>
+        `<article class="card"><h4>${esc(name)}</h4><div>Ventas ${money(sales)}</div><div>Gastos ${money(costs)}</div><div>Saldo ${money(sales - costs)}</div></article>`,
       )
       .join("")}<div class="notice">Gastos de caja del intervalo: ${money(
       sum(
         movements.filter(
           (r) =>
-            r.kind === "expense" && sessions.some((s) => s.id === r.session_id),
+            r.kind === "expense" && !r.is_test && sessions.some((s) => s.id === r.session_id),
         ),
         "amount",
       ),
     )}. Se presentan por separado: no hay vínculo con servicios o mantenimiento para evitar duplicarlos automáticamente. Los movimientos de caja se agrupan por la fecha operativa de su turno.</div>`;
+    el("mg-export").onclick = () => {
+      try {
+        admin();
+        const csv = exportRows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url; link.download = "Coliseo_Finanzas_" + from + "_" + to + ".csv";
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) { error(e); }
+    };
   }
   async function refresh() {
     const token = ++loading;

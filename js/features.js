@@ -1,5 +1,5 @@
 // Alcance del frontend. No reemplaza los permisos ni las políticas del servidor.
-// Cocina/Barra y QR requieren migraciones y pruebas propias antes de habilitarse.
+// El perfil conservador espera aceptación operativa antes de habilitar estas áreas.
 (() => {
   const flags = Object.freeze({ preparation: false, qr: false, mixedPayments: false });
   window.ColiseoFeatures = Object.freeze({
