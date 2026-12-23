@@ -9,7 +9,7 @@ const { chromium } = require("playwright");
   const state = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
   if (!["localhost", "127.0.0.1"].includes(new URL(state.API_URL).hostname))
     throw Error("Destino remoto rechazado");
-  const sdk = fs.readFileSync(process.argv[3], "utf8");
+  const sdk = fs.readFileSync(process.argv[3] || require("../scripts/browser-sdk.cjs").source, "utf8");
   const users = {};
   const baselineSales = Number(
     execFileSync(
@@ -66,7 +66,7 @@ const { chromium } = require("playwright");
     users[role] = { email, password };
   }
   const browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
+    executablePath: process.env.CHROMIUM_PATH || undefined,
     headless: true,
     args: ["--no-sandbox"],
   });
@@ -92,11 +92,13 @@ const { chromium } = require("playwright");
       forbidden.push(url);
       return route.abort();
     }
-    if (url.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js"))
+    if (url.endsWith("/vendor/supabase-js.js"))
       return route.fulfill({
         contentType: "application/javascript",
         body: sdk,
       });
+    if (url === "http://127.0.0.1:4175/js/features.js")
+      return route.fulfill({contentType:"text/javascript",body:fs.readFileSync(path.join(__dirname,"../js/features.js"),"utf8")});
     if (url === "http://127.0.0.1:4175/")
       return route.fulfill({
         contentType: "text/html",
@@ -195,6 +197,13 @@ const { chromium } = require("playwright");
     .locator("#cashOrders")
     .getByRole("button", { name: "Cobrar", exact: true })
     .click();
+  const paymentDialog = page.getByRole("dialog", { name: "Cobrar cuenta" });
+  await paymentDialog.waitFor();
+  assert.equal(await paymentDialog.getByRole("option", { name: "Mixto", exact: true }).count(), 0);
+  await paymentDialog.getByLabel("Efectivo recibido").fill("250");
+  await paymentDialog.getByText("CAMBIO A ENTREGAR: $50.00", { exact: true }).waitFor();
+  await paymentDialog.getByRole("button", { name: "Confirmar cobro", exact: true }).click();
+  await paymentDialog.waitFor({ state: "hidden" });
   await page.waitForFunction(() =>
     document
       .getElementById("cashOrders")

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 (async () => {
   const browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
+    executablePath: process.env.CHROMIUM_PATH || undefined,
     headless: true,
     args: ["--no-sandbox"],
   });
@@ -25,6 +25,8 @@ const path = require("node:path");
         contentType: "text/html",
         body: fs.readFileSync(path.join(__dirname, "../index.html"), "utf8"),
       });
+    if (url === "http://coliseo.test/js/features.js")
+      return route.fulfill({contentType:"text/javascript",body:fs.readFileSync(path.join(__dirname,"../js/features.js"),"utf8")});
     if (url === "http://coliseo.test/js/management.js")
       return route.fulfill({
         contentType: "text/javascript",

@@ -3,6 +3,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
 const schema = require("../tests/fixtures/schema-2026-10-17.json");
+if (require("../docs/migration-history.json").new_migrations_applied)
+  throw Error("V33 ya está registrada como aplicada. No regenerar ni sobrescribir migraciones históricas; crear una nueva después de conciliar el historial.");
 const dir = path.join(__dirname, "../supabase/migrations");
 const files = fs
   .readdirSync(dir)

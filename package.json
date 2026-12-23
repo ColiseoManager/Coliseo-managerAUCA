@@ -6,14 +6,20 @@
     "build": "node scripts/build-preview.cjs",
     "build:preview": "node scripts/build-preview.cjs",
     "test": "node tests/browser.cjs && node tests/database.cjs && node tests/integration.cjs && node tests/migrations.cjs && node tests/migration-history.cjs",
-    "test:preview": "node tests/preview.cjs",
+    "test:preview": "node tests/preview-runner.cjs",
     "build:release": "node scripts/build-release.cjs",
-    "test:release": "node tests/release.cjs"
+    "test:release": "node tests/release.cjs",
+    "test:features": "node tests/features.cjs",
+    "verify": "npm test && npm run test:features && npm run test:release && npm run test:preview"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.3.14"
+    "@electric-sql/pglite": "0.3.14",
+    "@supabase/supabase-js": "2.121.0"
   },
   "devDependencies": {
     "playwright": "1.62.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

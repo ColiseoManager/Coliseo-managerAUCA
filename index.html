@@ -16,7 +16,8 @@
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/features.js"></script>
+<script src="/vendor/supabase-js.js"></script>
 <script>
 /* COLISEO MANAGER 2.5: CORTESIAS LIBRES DEL MENU */
 let freeCourtesyProductsV25=[];
@@ -73,6 +74,7 @@ async function cargarCortesiasLibresV25(){
 
 </script>
 <style>
+[hidden]{display:none!important}
 *{box-sizing:border-box}
 body{margin:0;background:#0b0b0b;color:#fff;font-family:Arial,sans-serif}
 .app{max-width:620px;margin:auto;padding:24px 18px 80px}
@@ -170,7 +172,7 @@ button{cursor:pointer}
 <div id="stockAlert"></div>
 <div class="grid" style="margin-top:22px">
 <div class="module" onclick="comandas()"><b>🧾 Comandas</b><span>Cuentas abiertas y cerradas</span></div>
-<div class="module" onclick="qrManageOpen()"><b>📱 Menú QR y mesas</b><span>Solicitudes y código de acceso</span></div><div class="module" onclick="prepOpenV35('kitchen')"><b>🍳 Cocina y 🍹 Barra</b><span>Comandas y preparación en tiempo real</span></div>
+<div class="module" data-feature="qr" hidden onclick="qrManageOpen()"><b>📱 Menú QR y mesas</b><span>Solicitudes y código de acceso</span></div><div class="module" data-feature="preparation" hidden onclick="prepOpenV35('kitchen')"><b>🍳 Cocina y 🍹 Barra</b><span>Comandas y preparación en tiempo real</span></div>
 <div class="module" onclick="abrirCajaV23()"><b>💳 Caja y cobros</b><span>Cobrar cuentas y agregar consumos</span></div>
 <div class="module" onclick="autorizacionesV21()"><b>🎁 Cortesías y descuentos</b><span>Autorizar, consultar y auditar</span></div>
 <div class="module" onclick="menuAdmin()"><b>🍽️ Menú</b><span>Productos, precios y disponibilidad</span></div>
@@ -350,13 +352,14 @@ const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"M
 const num=n=>Number(n||0).toLocaleString("es-MX",{maximumFractionDigits:4});
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const stamp=s=>new Date(s).toLocaleString("es-MX",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+function featureReady(name){return window.ColiseoFeatures?.require(name)===true}
 function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("on"));$(id).classList.add("on");scrollTo(0,0)}
 function businessName(b){return b==="Cuervos Pizza"?"Cuervo’s Pizza":b||""}
 function orderName(o){if(o.order_type==="takeaway")return"Para llevar";if(o.order_type==="delivery")return"Delivery · "+(o.delivery_platform||"");const n=String(o.table_number||"").replace(/^mesa\s*/i,"");return"Mesa "+n}
 
 async function login(){const btn=$("loginBtn"),msg=$("loginMsg");const email=$("email").value.trim(),password=$("password").value;if(!email||!password){msg.textContent="Escribe correo y contraseña.";return}btn.disabled=true;btn.textContent="Iniciando sesión…";msg.textContent="Conectando…";try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await route(data.user)}catch(e){msg.textContent="Error: "+(e.message||"No fue posible iniciar sesión.")}finally{btn.disabled=false;btn.textContent="Iniciar sesión"}}
 async function logout(){await db.auth.signOut();me=null;show("login");$("loginMsg").textContent=""}
-async function route(u){const {data:p,error}=await db.from("profiles").select("*").eq("id",u.id).maybeSingle();if(error||!p){$("loginMsg").textContent="No fue posible cargar el perfil.";show("login");return}if(!p.active){$("loginMsg").textContent="Esta cuenta está desactivada.";show("login");return}me={...p,id:u.id};if(p.role==="admin"){$("adminUser").textContent=p.full_name||u.email;show("admin");await dashboardStockAlert()}else if(p.role==="cashier"){$("cashierUser").textContent=p.full_name||u.email;await caja()}else if(p.role==="kitchen"||p.role==="bar"){await prepOpenV35(p.role)}else if(p.role==="customer"){await db.auth.signOut();me=null;$("loginMsg").textContent="Esta cuenta es de cliente. Accede desde el menú QR.";show("login");return}else if(p.role==="staff"){$("staffUser").textContent=p.full_name||u.email;await staff()}}
+async function route(u){const {data:p,error}=await db.from("profiles").select("*").eq("id",u.id).maybeSingle();if(error||!p){$("loginMsg").textContent="No fue posible cargar el perfil.";show("login");return}if(!p.active){$("loginMsg").textContent="Esta cuenta está desactivada.";show("login");return}me={...p,id:u.id};if(p.role==="admin"){$("adminUser").textContent=p.full_name||u.email;show("admin");await dashboardStockAlert()}else if(p.role==="cashier"){$("cashierUser").textContent=p.full_name||u.email;await caja()}else if(p.role==="kitchen"||p.role==="bar"){if(!window.ColiseoFeatures?.enabled("preparation")){me=null;$("loginMsg").textContent="Tu área todavía no está disponible. Contacta a Administración.";show("login");return}await prepOpenV35(p.role)}else if(p.role==="customer"){await db.auth.signOut();me=null;$("loginMsg").textContent="Esta cuenta no tiene acceso al panel de personal.";show("login");return}else if(p.role==="staff"){$("staffUser").textContent=p.full_name||u.email;await staff()}else{me=null;$("loginMsg").textContent="Esta cuenta no tiene un área habilitada.";show("login")}}
 function goAdmin(){show("admin");dashboardStockAlert()}
 async function volverRol(){me.role==="cashier"?await caja():await staff()}
 
@@ -520,15 +523,16 @@ async function cobrar(id){
  const money=n=>"$"+(n/100).toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
  const overlay=document.createElement("div");
  overlay.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto";
+ overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Cobrar cuenta");
  const panel=document.createElement("div");
  panel.style.cssText="background:#191919;border:2px solid #e8bd54;border-radius:20px;padding:24px;width:min(100%,440px);color:#fff;box-sizing:border-box;font:inherit";
  const heading=document.createElement("h2");heading.textContent="Cobrar · Mesa "+order.table_number;panel.append(heading);
  const due=document.createElement("p");due.style.cssText="font-size:24px;font-weight:bold";due.textContent="Total: "+money(total);panel.append(due);
  const label=document.createElement("label");label.textContent="Método de pago";label.style.display="block";panel.append(label);
- const select=document.createElement("select");select.style.cssText="width:100%;padding:14px;margin:10px 0 18px;background:#292929;color:white;border:1px solid #777;border-radius:10px;font-size:18px";
- for(const method of ["Efectivo","Tarjeta","Transferencia","Mixto"]){const opt=document.createElement("option");opt.value=method;opt.textContent=method;select.append(opt)}panel.append(select);
+ const select=document.createElement("select");select.setAttribute("aria-label","Método de pago");select.style.cssText="width:100%;padding:14px;margin:10px 0 18px;background:#292929;color:white;border:1px solid #777;border-radius:10px;font-size:18px";
+ for(const method of ["Efectivo","Tarjeta","Transferencia",...(window.ColiseoFeatures?.enabled("mixedPayments")?["Mixto"]:[])]){const opt=document.createElement("option");opt.value=method;opt.textContent=method;select.append(opt)}panel.append(select);
  const cashBox=document.createElement("div");const cashLabel=document.createElement("label");cashLabel.textContent="¿Cuánto efectivo entrega el cliente?";cashBox.append(cashLabel);
- const cash=document.createElement("input");cash.type="number";cash.min="0";cash.step="0.01";cash.inputMode="decimal";cash.placeholder="Ej. 500.00";cash.style.cssText="display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0;background:#292929;color:white;border:1px solid #777;border-radius:10px;font-size:22px";cashBox.append(cash);
+ const cash=document.createElement("input");cash.setAttribute("aria-label","Efectivo recibido");cash.type="number";cash.min="0";cash.step="0.01";cash.inputMode="decimal";cash.placeholder="Ej. 500.00";cash.style.cssText="display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0;background:#292929;color:white;border:1px solid #777;border-radius:10px;font-size:22px";cashBox.append(cash);
  const change=document.createElement("div");change.style.cssText="font-size:25px;font-weight:bold;color:#e8bd54;padding:14px 0";cashBox.append(change);panel.append(cashBox);
  const mixedBox=document.createElement("div");mixedBox.style.cssText="display:none;padding:12px 0";const mixedInputs={};for(const method of ["Efectivo","Tarjeta","Transferencia"]){const lab=document.createElement("label");lab.textContent="Importe con "+method;const inp=document.createElement("input");inp.type="number";inp.min="0";inp.step="0.01";inp.value="0";inp.inputMode="decimal";inp.style.cssText="display:block;width:100%;box-sizing:border-box;padding:12px;margin:5px 0 12px;background:#292929;color:white;border:1px solid #777;border-radius:10px";mixedBox.append(lab,inp);mixedInputs[method]=inp;}panel.append(mixedBox);
  const feedback=document.createElement("p");feedback.style.cssText="min-height:22px;color:#f4a4a4";panel.append(feedback);
@@ -544,6 +548,7 @@ async function cobrar(id){
  cancel.onclick=close;select.onchange=refresh;cash.oninput=refresh;Object.values(mixedInputs).forEach(x=>x.oninput=refresh);refresh();
  confirmBtn.onclick=async()=>{
   if(busy)return;
+  if(select.value==="Mixto"&&!window.ColiseoFeatures?.enabled("mixedPayments"))return;
   const isCash=select.value==="Efectivo",isMixed=select.value==="Mixto",received=cashCents();
   const parts=isMixed?["Efectivo","Tarjeta","Transferencia"].map(mixedCents):[];const cashDue=isMixed?parts[0]:total;
   if((isCash||isMixed)&&(received===null||received<cashDue))return;
@@ -551,7 +556,7 @@ async function cobrar(id){
   busy=true;cancel.disabled=true;feedback.textContent="Registrando cobro…";refresh();
   try{
    const {data:latest,error:checkError}=await db.from("orders").select("total,status").eq("id",id).single();
-   if(checkError||latest.status!=="open"||Math.round(Number(latest.total)*100)!==total)throw Error("La cuenta cambió. Actualiza Caja antes de cobrar.");
+   if(checkError||!latest||latest.status!=="open"||Math.round(Number(latest.total)*100)!==total)throw Error("La cuenta cambió. Actualiza Caja antes de cobrar.");
    const {error}=isMixed?await db.rpc("close_order_mixed",{p_order:id,p_cash:parts[0]/100,p_card:parts[1]/100,p_transfer:parts[2]/100}):await db.rpc("close_order_v2",{p_order:id,p_payment:select.value});
    if(error)throw Error("No se pudo cerrar la cuenta: "+error.message);
    overlay.remove();alert(isCash||isMixed?"Cobro registrado. Cambio a entregar: "+money(received-cashDue):"Cobro registrado correctamente.");await caja();return;
@@ -1042,7 +1047,7 @@ window.consultarCortesV30=async()=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){host.textContent='Selecciona una fecha válida';return}
  host.textContent='Consultando ventas cobradas…';
  try{
- const [orders,split,payments]=await Promise.all([page30('orders','id,total,status,payment_method,business_date,is_test',date),page30('v_order_business_split','order_id,business,status,payment_method,net_business,gross_business,business_date',date),page30('order_payments','order_id,method,amount',null)]);const paymentMap=new Map();for(const p of payments){if(!paymentMap.has(p.order_id))paymentMap.set(p.order_id,[]);paymentMap.get(p.order_id).push(p)}
+ const [orders,split]=await Promise.all([page30('orders','*',date),page30('v_order_business_split','order_id,business,status,payment_method,net_business,gross_business,business_date',date)]);const payments=orders.some(o=>o.status==='closed'&&!o.is_test&&String(o.payment_method||'').trim().toLowerCase()==='mixto')?await page30('order_payments','order_id,method,amount',null):[];const paymentMap=new Map();for(const p of payments){if(!paymentMap.has(p.order_id))paymentMap.set(p.order_id,[]);paymentMap.get(p.order_id).push(p)}
  const closed=orders.filter(o=>o.status==='closed'&&!o.is_test),open=orders.filter(o=>o.status==='open');
  const byId=new Map(closed.map(o=>[o.id,o]));const sums={'Cuervos Pizza':{total:0,ids:new Set(),pay:{}},'EL CLúB':{total:0,ids:new Set(),pay:{}}};const perOrder=new Map(),seen=new Set();
  const payment=x=>{const s=String(x||'').trim().toLowerCase();return s==='efectivo'?'Efectivo':s==='tarjeta'?'Tarjeta':s==='transferencia'?'Transferencia':'Otro / sin especificar'};
@@ -1107,7 +1112,7 @@ function setup(){
  }
 }
 async function paged(table,cols,field,value){const all=[];for(let i=0;i<10000;i+=500){let q=db.from(table).select(cols).order('id').range(i,i+499);if(field)q=q.eq(field,value);const {data,error}=await q;if(error)throw error;all.push(...(data||[]));if((data||[]).length<500)return all;}throw Error('Hay más de 10,000 registros; requiere ampliar la consulta.')}
-async function sales(date,cutoff){const [orders,payments]=await Promise.all([paged('orders','id,total,status,payment_method,business_date,closed_at,is_test','business_date',date),paged('order_payments','order_id,method,amount')]);const sums={cash:0,card:0,transfer:0,other:0,open:0};const byOrder=new Map();for(const p of payments){if(!byOrder.has(p.order_id))byOrder.set(p.order_id,[]);byOrder.get(p.order_id).push(p)}for(const o of orders){if(o.status==='open'){sums.open++;continue}if(o.status!=='closed'||o.is_test||(cutoff&&o.closed_at&&o.closed_at<=cutoff))continue;const method=String(o.payment_method||'').trim().toLowerCase();if(method==='mixto'){const parts=byOrder.get(o.id)||[];if(Math.abs(parts.reduce((n,p)=>n+Number(p.amount),0)-Number(o.total))>0.001)throw Error('Cobro mixto incompleto: '+o.id);for(const p of parts){const k=p.method==='Efectivo'?'cash':p.method==='Tarjeta'?'card':p.method==='Transferencia'?'transfer':'other';sums[k]+=Number(p.amount)}continue}const k=method==='efectivo'?'cash':method==='tarjeta'?'card':method==='transferencia'?'transfer':'other';sums[k]+=Number(o.total||0)}return sums}
+async function sales(date,cutoff){const orders=await paged('orders','*','business_date',date);const payments=orders.some(o=>o.status==='closed'&&!o.is_test&&(!cutoff||!o.closed_at||o.closed_at>cutoff)&&String(o.payment_method||'').trim().toLowerCase()==='mixto')?await paged('order_payments','order_id,method,amount'):[];const sums={cash:0,card:0,transfer:0,other:0,open:0};const byOrder=new Map();for(const p of payments){if(!byOrder.has(p.order_id))byOrder.set(p.order_id,[]);byOrder.get(p.order_id).push(p)}for(const o of orders){if(o.status==='open'){sums.open++;continue}if(o.status!=='closed'||o.is_test||(cutoff&&o.closed_at&&o.closed_at<=cutoff))continue;const method=String(o.payment_method||'').trim().toLowerCase();if(method==='mixto'){const parts=byOrder.get(o.id)||[];if(Math.abs(parts.reduce((n,p)=>n+Number(p.amount),0)-Number(o.total))>0.001)throw Error('Cobro mixto incompleto: '+o.id);for(const p of parts){const k=p.method==='Efectivo'?'cash':p.method==='Tarjeta'?'card':p.method==='Transferencia'?'transfer':'other';sums[k]+=Number(p.amount)}continue}const k=method==='efectivo'?'cash':method==='tarjeta'?'card':method==='transferencia'?'transfer':'other';sums[k]+=Number(o.total||0)}return sums}
 const errorBox=e=>{const host=el('cashContentV31');if(host)host.innerHTML='<div class="notice">'+safe(e?.message||e)+'</div><button class="yellow" onclick="refreshCashV31()">Reintentar</button>'};
 window.openCashV31=async()=>{if(!allowed()){alert('Sin acceso a Caja diaria.');return}setup();show('cashV31');await window.refreshCashV31()};
 window.refreshCashV31=async()=>{
@@ -1116,9 +1121,9 @@ window.refreshCashV31=async()=>{
  const rows=await paged('cash_sessions_v31','*');rows.sort((a,b)=>String(b.opened_at).localeCompare(String(a.opened_at)));session=rows.find(x=>x.status==='open')||null;
  if(!session){host.innerHTML='<div class="card"><h3>Abrir caja</h3><p>Captura el fondo que se recibe al iniciar el turno. El fondo no es una venta.</p><label>Fondo inicial (MXN)</label><input id="fundV31" type="number" min="0" step="0.01" placeholder="Ej. 1000.00"><button class="yellow" onclick="startCashV31()">Abrir caja</button></div>'}
  else{
- const movements=await paged('cash_movements_v31','id,session_id,created_at,created_by,kind,amount,reason,business,is_test','session_id',session.id);
+ const movements=await paged('cash_movements_v31','*','session_id',session.id);
  movements.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
- const entries=movements.filter(x=>x.kind==='entry').reduce((s,x)=>s+Number(x.amount),0);
+ const entries=movements.filter(x=>!x.is_test&&x.kind==='entry').reduce((s,x)=>s+Number(x.amount),0);
  const outgoing=movements.filter(x=>!x.is_test&&x.kind!=='entry').reduce((s,x)=>s+Number(x.amount),0);
  let salesData=null,expected=null;
  if(isAdmin()){const cutoff=rows.filter(r=>r.status==='closed'&&r.business_date===session.business_date).map(r=>r.closed_at).filter(Boolean).sort().at(-1);salesData=await sales(session.business_date,cutoff);expected=Number(session.opening_fund)+salesData.cash+entries-outgoing;window.expectedCashV31=expected;}
@@ -1184,7 +1189,7 @@ async function preparationPreviewV34(){
 <script>
 /* Cocina/Barra V35: acceso y cambios de estado verificados por RPC en Supabase. */
 let prepStationV35="kitchen",prepBusyV35=false;
-async function prepOpenV35(station){
+async function prepOpenV35(station){if(!featureReady("preparation"))return;
  if(!["kitchen","bar"].includes(station))return;
  if(!me||!["admin",station].includes(me.role)){alert("No autorizado");return}
  prepStationV35=station;show("prepBoardV35");
@@ -1193,7 +1198,7 @@ async function prepOpenV35(station){
  document.getElementById("prepAdminNavV35").classList.toggle("hidden",me.role!=="admin");
  await prepRefreshV35();
 }
-async function prepRefreshV35(){
+async function prepRefreshV35(){if(!featureReady("preparation"))return;
  if(prepBusyV35||!document.getElementById("prepBoardV35").classList.contains("on"))return;
  prepBusyV35=true;
  const host=document.getElementById("prepBoardContentV35");
@@ -1215,13 +1220,13 @@ async function prepRefreshV35(){
  }catch(e){host.textContent="Error al cargar preparación: "+(e.message||String(e))}
  finally{prepBusyV35=false}
 }
-async function prepAdvanceV35(id,status){
+async function prepAdvanceV35(id,status){if(!featureReady("preparation"))return;
  if(!me||!["admin",prepStationV35].includes(me.role))return;
  const r=await db.rpc("prep_advance_ticket",{p_item:id,p_status:status});
  if(r.error){alert("No se pudo actualizar: "+r.error.message);return}
  await prepRefreshV35();
 }
-async function prepConfigV35(){
+async function prepConfigV35(){if(!featureReady("preparation"))return;
  if(me?.role!=="admin")return;
  show("prepConfigV35");
  const host=document.getElementById("prepConfigContentV35");host.textContent="Cargando…";
@@ -1230,12 +1235,12 @@ async function prepConfigV35(){
  const map=new Map((routes.data||[]).map(x=>[x.menu_item_id,x.station]));
  host.innerHTML=(settings.data||[]).map(x=>'<div class="card"><b>'+(x.station==="kitchen"?"🍳 Cocina":"🍹 Barra")+'</b><div class="row"><label>Advertencia (min)<input type="number" min="1" id="warn_'+x.station+'" value="'+Number(x.warning_minutes)+'"></label><label>Retraso (min)<input type="number" min="2" id="late_'+x.station+'" value="'+Number(x.late_minutes)+'"></label></div><button class="dark" onclick="prepSaveThresholdV35(\''+x.station+'\')">Guardar tiempos</button></div>').join("")+'<h3 class="section">Productos</h3>'+(products.data||[]).map(p=>'<div class="row card"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(businessName(p.business))+'</div></div><select onchange="prepSaveRouteV35(\''+p.id+'\',this.value)"><option value="kitchen" '+((map.get(p.id)||(p.business==="Cuervos Pizza"?"kitchen":"bar"))==="kitchen"?"selected":"")+'>Cocina</option><option value="bar" '+((map.get(p.id)||(p.business==="Cuervos Pizza"?"kitchen":"bar"))==="bar"?"selected":"")+'>Barra</option><option value="none" '+(map.get(p.id)==="none"?"selected":"")+'>Ninguna</option></select></div>').join("");
 }
-async function prepSaveRouteV35(id,station){
+async function prepSaveRouteV35(id,station){if(!featureReady("preparation"))return;
  if(me?.role!=="admin")return;
  const r=await db.rpc("prep_update_route",{p_menu_item:id,p_station:station});
  if(r.error)alert("No se guardó: "+r.error.message);
 }
-async function prepSaveThresholdV35(station){
+async function prepSaveThresholdV35(station){if(!featureReady("preparation"))return;
  if(me?.role!=="admin")return;
  const warning_minutes=Number(document.getElementById("warn_"+station).value),late_minutes=Number(document.getElementById("late_"+station).value);
  if(!Number.isInteger(warning_minutes)||!Number.isInteger(late_minutes)||warning_minutes<1||late_minutes<=warning_minutes){alert("El retraso debe ser mayor que la advertencia.");return}
@@ -1245,11 +1250,11 @@ async function prepSaveThresholdV35(station){
 setInterval(()=>{if(document.getElementById("prepBoardV35")?.classList.contains("on"))prepRefreshV35()},15000);
 </script>
 <script>
-async function qrManageOpen(){if(!me||!["admin","staff","cashier"].includes(me.role))return;show("qrManageScreen");document.getElementById("qrAdminTools").style.display=me.role==="admin"?"block":"none";await qrManageRefresh()}
+async function qrManageOpen(){if(!featureReady("qr"))return;if(!me||!["admin","staff","cashier"].includes(me.role))return;show("qrManageScreen");document.getElementById("qrAdminTools").style.display=me.role==="admin"?"block":"none";await qrManageRefresh()}
 function qrManageBack(){if(me?.role==="admin")goAdmin();else if(me?.role==="cashier")caja();else staff()}
-async function qrGenerateCode(){if(me?.role!=="admin")return;const a=new Uint32Array(1);crypto.getRandomValues(a);const code=String(a[0]%1000000).padStart(6,"0");const {error}=await db.rpc("qr_rotate_code",{p_code:code});if(error){alert(error.message);return}document.getElementById("qrNewCode").textContent=code}
-async function qrManageRefresh(){const host=document.getElementById("qrStaffRequests");const {data,error}=await db.rpc("qr_staff_requests");if(error){host.textContent=error.message;return}host.replaceChildren();if(!data?.length){host.textContent="No hay solicitudes pendientes.";return}for(const r of data){const card=document.createElement("div");card.className="card";const p=document.createElement("p");p.textContent="Cliente: "+r.customer;card.append(p);const tableSelect=document.createElement("select");tableSelect.setAttribute("aria-label","Seleccionar número de mesa");const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Selecciona la mesa";tableSelect.append(placeholder);for(let n=1;n<=99;n++){const o=document.createElement("option");o.value=String(n);o.textContent="Mesa "+n;tableSelect.append(o)}card.append(tableSelect);for(const [label,ok] of [["Autorizar",true],["Rechazar",false]]){const b=document.createElement("button");b.textContent=label;b.className=ok?"yellow":"dark";b.onclick=()=>qrReview(r.id,ok,ok?tableSelect.value:null);card.append(b)}host.append(card)}}
-async function qrReview(id,approve,table){if(approve&&!table){alert("Selecciona la mesa antes de autorizar");return}if(!confirm(approve?"¿Verificaste físicamente la mesa y su cuenta abierta?":"¿Rechazar esta solicitud?"))return;const {error}=await db.rpc("qr_review_request",{p_request:id,p_approve:approve,p_table:table});if(error)alert(error.message);await qrManageRefresh()}
+async function qrGenerateCode(){if(!featureReady("qr"))return;if(me?.role!=="admin")return;const a=new Uint32Array(1);crypto.getRandomValues(a);const code=String(a[0]%1000000).padStart(6,"0");const {error}=await db.rpc("qr_rotate_code",{p_code:code});if(error){alert(error.message);return}document.getElementById("qrNewCode").textContent=code}
+async function qrManageRefresh(){if(!featureReady("qr"))return;const host=document.getElementById("qrStaffRequests");const {data,error}=await db.rpc("qr_staff_requests");if(error){host.textContent=error.message;return}host.replaceChildren();if(!data?.length){host.textContent="No hay solicitudes pendientes.";return}for(const r of data){const card=document.createElement("div");card.className="card";const p=document.createElement("p");p.textContent="Cliente: "+r.customer;card.append(p);const tableSelect=document.createElement("select");tableSelect.setAttribute("aria-label","Seleccionar número de mesa");const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Selecciona la mesa";tableSelect.append(placeholder);for(let n=1;n<=99;n++){const o=document.createElement("option");o.value=String(n);o.textContent="Mesa "+n;tableSelect.append(o)}card.append(tableSelect);for(const [label,ok] of [["Autorizar",true],["Rechazar",false]]){const b=document.createElement("button");b.textContent=label;b.className=ok?"yellow":"dark";b.onclick=()=>qrReview(r.id,ok,ok?tableSelect.value:null);card.append(b)}host.append(card)}}
+async function qrReview(id,approve,table){if(!featureReady("qr"))return;if(approve&&!table){alert("Selecciona la mesa antes de autorizar");return}if(!confirm(approve?"¿Verificaste físicamente la mesa y su cuenta abierta?":"¿Rechazar esta solicitud?"))return;const {error}=await db.rpc("qr_review_request",{p_request:id,p_approve:approve,p_table:table});if(error)alert(error.message);await qrManageRefresh()}
 </script><script src="js/management.js"></script>
 </body>
 </html>

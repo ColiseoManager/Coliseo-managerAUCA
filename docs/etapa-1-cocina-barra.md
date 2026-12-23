@@ -1,6 +1,6 @@
 # Coliseo App — etapa 1: Cocina y Barra
 
-Estado: diseño técnico preparado; NO implementado ni publicado.
+Estado actualizado al 22/12/2026: existe interfaz de Cocina/Barra en index.html, pero está deshabilitada en el candidato V33. Las migraciones disponibles no contienen sus dependencias y no se pudo acreditar el estado remoto por timeout. No activar ni publicar esta función hasta reconstruir y verificar el servidor en una base aislada. El resto de este documento conserva el diseño inicial.
 
 ## Objetivo
 Separar las líneas de cada comanda en Cocina (alimentos) y Barra (bebidas), conservando la misma cuenta y flujo de cobro. Evitar modificar las comandas existentes durante la preparación del módulo.

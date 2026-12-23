@@ -42,6 +42,11 @@ assert.equal(
   history.v33_applied.sql_sha256,
 );
 assert.equal(history.v33_applied.remote_version, "20261017052418");
+const before = fs.readFileSync(path.join(dir, history.v33_applied.local_file));
+const generation = require("node:child_process").spawnSync(process.execPath, ["scripts/prepare-migration.cjs"], { cwd: path.join(__dirname, ".."), encoding: "utf8" });
+assert.notEqual(generation.status, 0, "No regenerar una migración aplicada");
+assert.match(generation.stderr, /No regenerar/);
+assert.deepEqual(fs.readFileSync(path.join(dir, history.v33_applied.local_file)), before);
 console.log(
-  "PASS: 15 originales intactas; V33 y refuerzo de seguridad aplicados, con SHA y correspondencia local/remota documentados.",
+  "PASS: cotejo local de 15 originales, V33 y refuerzo de seguridad contra el manifiesto; correspondencia de versiones documentada. No consulta Supabase remoto.",
 );

@@ -7,3 +7,9 @@ El archivo aprobado sigue siendo `supabase/migrations/20261017045545_coliseo_ope
 No se alteraron los registros comerciales al aplicar V33. El respaldo lógico actualizado y el informe de aplicación se entregaron fuera del repositorio; contienen datos privados y no se incluyen en Vercel.
 
 La autorización de migración no incluye publicar ni fusionar main. Consultar [el informe actual de publicación](PUBLICACION_V33.md) para configuración, pruebas, procedimiento de cuenta Caja y pendientes.
+
+## Preparación de la rama — 22 de diciembre de 2026
+
+Se autorizaron correcciones de la rama y pruebas aisladas. Se corrigieron build/tests/documentación y se delimitó el candidato V33, manteniendo Cocina/Barra y QR deshabilitados mientras su base no esté verificada. No se ejecutaron migraciones, cambios de Auth, invitaciones, publicación ni fusión de main. La correspondencia histórica no pudo volver a comprobarse en remoto por timeout; no se presenta como verificación actual.
+
+Ver [PUBLICACION_V33.md](PUBLICACION_V33.md) y [CONCILIACION_MIGRACIONES.md](CONCILIACION_MIGRACIONES.md). La habilitación de un build no autoriza un despliegue.

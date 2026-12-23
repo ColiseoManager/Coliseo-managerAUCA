@@ -2,7 +2,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
   const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+    executablePath: process.env.CHROMIUM_PATH || undefined,
     headless: true,
     args: ["--no-sandbox"],
   });
@@ -72,7 +72,10 @@ const assert = require("node:assert/strict");
   await page.locator("#cashierCashAccessV32").click();
   await page.fill("#fundV31", "100");
   await page.getByRole("button", { name: "Abrir caja", exact: true }).click();
-  await page.locator("#saveMovementV32").waitFor();
+  await page.locator("#saveMovementV32").waitFor().catch(async (e) => {
+    console.error("Diagnóstico de demo:", await page.locator(".screen.on").innerText(), {dialogs, errors});
+    throw e;
+  });
   assert.equal(await page.locator("#countedV31").count(), 0);
   await role("staff");
   await page
@@ -104,6 +107,13 @@ const assert = require("node:assert/strict");
     .locator("#cashOrders")
     .getByRole("button", { name: "Cobrar", exact: true })
     .click();
+  const paymentDialog = page.getByRole("dialog", { name: "Cobrar cuenta" });
+  await paymentDialog.waitFor();
+  assert.equal(await paymentDialog.getByRole("option", { name: "Mixto", exact: true }).count(), 0);
+  await paymentDialog.getByLabel("Efectivo recibido").fill("250");
+  await paymentDialog.getByText("CAMBIO A ENTREGAR: $50.00", { exact: true }).waitFor();
+  await paymentDialog.getByRole("button", { name: "Confirmar cobro", exact: true }).click();
+  await paymentDialog.waitFor({ state: "hidden" });
   await page.waitForFunction(() =>
     document
       .getElementById("cashOrders")
@@ -135,14 +145,13 @@ const assert = require("node:assert/strict");
     .click();
   await page.locator("#fundV31").waitFor();
   assert.ok(dialogs.some((d) => d.includes("Cierre guardado correctamente")));
+  await page.evaluate(() => abrirCortesV30());
+  await page.locator("#resultadoCortesV30 .success").waitFor();
+  assert.match(await page.locator("#resultadoCortesV30").textContent(), /200.00/);
   await page.evaluate(() => openManagement("finance"));
   assert.match(await page.locator("#mg-list").textContent(), /200.00/);
-  await page.screenshot({
-    path:
-      process.env.PREVIEW_SCREENSHOT ||
-      "/workspace/scratch/coliseo-mobile-preview.png",
-    fullPage: true,
-  });
+  if (process.env.PREVIEW_SCREENSHOT)
+    await page.screenshot({ path: process.env.PREVIEW_SCREENSHOT, fullPage: true });
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
