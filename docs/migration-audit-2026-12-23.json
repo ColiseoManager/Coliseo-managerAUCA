@@ -1,0 +1,295 @@
+{
+  "project_id": "vrxkxfsysfnlcuxdsxfx",
+  "captured_at": "2026-12-23T08:28:45.022668+00:00",
+  "scope": "Read-only metadata; no database repair, DDL, DML or Auth changes.",
+  "normalization": "Each remote statements array has one item; its UTF-8 bytes are compared directly with existing local SQL.",
+  "migrations": [
+    {
+      "version": "20261004083909",
+      "name": "coliseo_manager_v1_core",
+      "sql_sha256": "f28446df9d82cd31bc696975b24ebe2e1868ad8f751005a7e6604e61d3d14cb7",
+      "local_file": "20261004083909_coliseo_manager_v1_core.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261004083915",
+      "name": "coliseo_manager_v1_rls",
+      "sql_sha256": "8267a07366503c9bf91e95fa8d61a7f87c2a38da572ad4101e34cf024f602d13",
+      "local_file": "20261004083915_coliseo_manager_v1_rls.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005025953",
+      "name": "coliseo_roles_sales_audit_v1",
+      "sql_sha256": "38821b38573d7d3fc4c12a3d577f89082e9a887ed27eb771a75fce2560fa2c96",
+      "local_file": "20261005025953_coliseo_roles_sales_audit_v1.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005031222",
+      "name": "allow_admin_clear_sale_audit_v1",
+      "sql_sha256": "52dd73ed3a418a2d72f808e59b5e8b255818723dc3ba82dd70336a9ba799ad3d",
+      "local_file": "20261005031222_allow_admin_clear_sale_audit_v1.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005041712",
+      "name": "coliseo_pos_menu_tables_v1",
+      "sql_sha256": "4c56c6efd5a14e5f746c130d9172d684bc3bf5dbf917762aeafd0e0a7cd95569",
+      "local_file": "20261005041712_coliseo_pos_menu_tables_v1.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005061028",
+      "name": "coliseo_comandas_v15",
+      "sql_sha256": "ac93a2bba2fcdcf70f3608afd1b68aa444aa43487669e7cbf4650673de3262ec",
+      "local_file": "20261005061028_coliseo_comandas_v15.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005080333",
+      "name": "coliseo_caja_business_order_type_v16",
+      "sql_sha256": "bb45d19ef7d9a6ad66eeb451ce6bc272e9d15f82cd49e8b454eeb4b69a1088c8",
+      "local_file": "20261005080333_coliseo_caja_business_order_type_v16.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005082054",
+      "name": "coliseo_finanzas_rentabilidad_v17",
+      "sql_sha256": "52949a001844fb3a93308eb3c3a2a813ff0e7ec8222fc94fc8fe43cf625c79f9",
+      "local_file": "20261005082054_coliseo_finanzas_rentabilidad_v17.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005191516",
+      "name": "coliseo_inventory_recipes_movements_v18",
+      "sql_sha256": "3820ecf57e12dd8fc8b18da3de99fa50492fc6623d7671853fae686e92c22781",
+      "local_file": "20261005191516_coliseo_inventory_recipes_movements_v18.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005191729",
+      "name": "coliseo_inventory_operations_v19",
+      "sql_sha256": "60abdd1894134117c373125b6ed50ec64f913ea94f6a64062eb5a71d6550b865",
+      "local_file": "20261005191729_coliseo_inventory_operations_v19.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261005195412",
+      "name": "coliseo_inventory_units_v20",
+      "sql_sha256": "3f5d67affeb055a1eb2239bb3f60db6ba827f6db48aa7416391d1befe0cfcca1",
+      "local_file": "20261005195412_coliseo_inventory_units_v20.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261007063321",
+      "name": "inventory_bottle_serving_v21",
+      "sql_sha256": "6fe90b987ccc81c794696b1661cc90c98db3f9c060c1687d1edce8d7ee27a287",
+      "local_file": "20261007063321_inventory_bottle_serving_v21.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261008021110",
+      "name": "bottle_open_closed_tracking_v22",
+      "sql_sha256": "284dd0fa6a8d48f2d985a738b056524edfc687f29a72a7ee96a82d1b9ced225e",
+      "local_file": "20261008021110_bottle_open_closed_tracking_v22.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261009071533",
+      "name": "cash_register_sessions_v31",
+      "sql_sha256": "670a9fec622a44c9b9adca04e5e2190e6470fc1e7fb57943e2e2403551a33606",
+      "local_file": "20261009071533_cash_register_sessions_v31.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261012015436",
+      "name": "cashier_cash_permissions_and_business_v32",
+      "sql_sha256": "3e6c1a7acb58665fcc5542bc98b9783288070c675ec30a9839d3ba46adc92782",
+      "local_file": "20261012015436_cashier_cash_permissions_and_business_v32.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261017052418",
+      "name": "coliseo_operational_safety_v33",
+      "sql_sha256": "cdd10375158e2eb3e9cb7cf0d95d523ee3681a3fc4bf831e033358fdd5edfcfa",
+      "local_file": "20261017045545_coliseo_operational_safety_v33.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261017060626",
+      "name": "coliseo_v33_security_preparation",
+      "sql_sha256": "c268ef3f93aea4893b890291013d16042e18ad1a1fa1a2abdcbbbe02588cebfb",
+      "local_file": "20261017060524_coliseo_v33_security_preparation.sql",
+      "comparison": "exact_bytes"
+    },
+    {
+      "version": "20261020065853",
+      "name": "coliseo_preparation_station_foundation",
+      "sql_sha256": "90972446da6a74feea6777e43ccf6793beb2f35ae8198484f7083cc40ad54e86",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261020072657",
+      "name": "coliseo_prep_core_20261020",
+      "sql_sha256": "b6a8489b00c76315b99738719200b9a4a77ff45c404ddbcaa5c0f46c5f357e99",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261020072722",
+      "name": "coliseo_prep_roles_rpc_20261020",
+      "sql_sha256": "72f33676e279f73a71d89028a7c33511da41b0254a4761fd49046e5691b93ef6",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261020144844",
+      "name": "coliseo_prep_config_fix_20261020",
+      "sql_sha256": "b048e9012833a4eb927a539b252b4ff2b1d0cbdf70947d5865ca4bf3247e3eb8",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261020221913",
+      "name": "coliseo_public_qr_catalog_20261020",
+      "sql_sha256": "82db0d74b5c63c2821bba68b45e9422d4a97565dfe662e3cb165f881471cbe35",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021012447",
+      "name": "coliseo_qr_table_approval_20261020",
+      "sql_sha256": "9e81c375a3705fd185bc66f4f7ace7f5ec930edfc4cd4e734d6e339d77732fe7",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021012612",
+      "name": "coliseo_qr_request_retry_fix_20261020",
+      "sql_sha256": "cc2c54d01fbe5071e1d89d8007449e48e4ed3af375093d4e4165988bcf0005c2",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021022509",
+      "name": "coliseo_secure_customer_default_role_20261020",
+      "sql_sha256": "c1f36581827ac9b905ad9ef6fd898de2c9cd875a678b316e241b38c5ba0199a2",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021024907",
+      "name": "coliseo_qr_approve_keep_table_no_order_20261020",
+      "sql_sha256": "b87c629685bf4eb58c0289b6c78d8d36247ee50778b3d75c831b14af182489ff",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021025115",
+      "name": "coliseo_qr_staff_selects_table_20261020",
+      "sql_sha256": "a2e335c81ea79d0971d4307771e045deb6e1b4f0ce2f368a341d2adfcc904906",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021031249",
+      "name": "coliseo_qr_customer_order_atomic_20261020",
+      "sql_sha256": "9027d15e99924fb0596ddcdc2739aae4e1fa4e0940869c94fadfa9dbe6bb1f2a",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021040353",
+      "name": "mark_oct20_test_orders_nonfinancial_20261020",
+      "sql_sha256": "c0abc93dd238bf0f1c4032a77bc44a4f3edb138f6c9cb841eeeaf5aa78ae2c7a",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261021205621",
+      "name": "flag_test_cash_movement_20261021",
+      "sql_sha256": "2811c80c3ad708f0cac874684c1af0ff087ba8ec5156382b9e32f552ccb2901a",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261022042728",
+      "name": "exclude_confirmed_test_order_and_cash_expense_20261021",
+      "sql_sha256": "66a89b1cc2de32470284570d110736b8a492c4cfc8b31519c6303accb190c712",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261022042754",
+      "name": "cash_close_v31_exclude_test_sales_and_movements_20261021",
+      "sql_sha256": "4660368c082568aeac4d5d3e0d29af939e23b31bfd57c1b8f9b329fc576ff6b4",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261022042802",
+      "name": "rectify_test_cash_closure_20261021",
+      "sql_sha256": "c362ba017a34f05a49c6f4d47c0954fa51495a92efbbe2d32ae17bdb98c36884",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261022044342",
+      "name": "classify_all_existing_orders_and_cash_movements_as_tests_20261021",
+      "sql_sha256": "8c5f92baeac2d05dc63e298ad6a3fa768862d95f172ecae01ea1027b4cf0a271",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261022050020",
+      "name": "mixed_payment_order_breakdown_20261021",
+      "sql_sha256": "7701f56c452ce3c2cd7218544655255f019e680c6263b9071676d6b0705a8d4b",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261022050246",
+      "name": "cash_close_v31_mixed_breakdown_20261021",
+      "sql_sha256": "1ef410aca3de8fb4bd501ab73452581e96b823d1222766f7debf2b77540ae4b4",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261111041107",
+      "name": "finance_expense_consolidation_by_business",
+      "sql_sha256": "4e6f3898dd2ef28b04399570a82da10d4ba4f785f0ff310e00ade68b5a56c817",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261111041201",
+      "name": "finance_daily_summary_by_business",
+      "sql_sha256": "cdc7a046a08cbef63be002eb73911cc2da5db82ea45d8d6ac2686267da5f87d1",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261116053233",
+      "name": "restrict_anonymous_preparation_and_qr_review_rpcs",
+      "sql_sha256": "60170fd53f2b7216b1696112afd846097b7df266accf96d70a4abc8125a783db",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261116053245",
+      "name": "restrict_remaining_anonymous_rpc_overloads",
+      "sql_sha256": "274f1fafb7600145ead0c7c602ba393a2dded43ada25c81537ba280c1882d50a",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    },
+    {
+      "version": "20261116053255",
+      "name": "restrict_qr_review_three_argument_public_grant",
+      "sql_sha256": "2acdbdf8de315998ca1ec442874456d42d8ecd4c7683889f97b054da0cefb340",
+      "local_file": null,
+      "comparison": "recovered_private_archive_only"
+    }
+  ]
+}

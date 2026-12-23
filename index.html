@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coliseo Manager 3.2</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>Coliseo Manager</title>
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coliseo Manager">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="apple-touch-icon" href="/icons/icon.svg">
+<script>
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+</script>
+
+<script src="/js/features.js"></script>
+<script src="/vendor/supabase-js.js"></script>
 <script>
 /* COLISEO MANAGER 2.5: CORTESIAS LIBRES DEL MENU */
 let freeCourtesyProductsV25=[];
@@ -61,6 +74,7 @@ async function cargarCortesiasLibresV25(){
 
 </script>
 <style>
+[hidden]{display:none!important}
 *{box-sizing:border-box}
 body{margin:0;background:#0b0b0b;color:#fff;font-family:Arial,sans-serif}
 .app{max-width:620px;margin:auto;padding:24px 18px 80px}
@@ -71,7 +85,7 @@ h3{margin:12px 0}
 .muted{color:#8c8c8c;font-size:12px}
 .card,.module,.order,.product{background:#171717;border:1px solid #292929;border-radius:17px;padding:16px;margin:10px 0}
 .grid,.products,.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.module{min-height:105px;cursor:pointer}
+.module{min-height:105px;cursor:pointer;color:inherit;font-family:inherit;font-size:inherit;text-align:left}
 .module b{display:block;margin-bottom:7px}
 .module span{color:#888;font-size:12px}
 .top,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -157,19 +171,39 @@ button{cursor:pointer}
 </div><button class="dark" onclick="logout()">Salir</button></div>
 <div id="stockAlert"></div>
 <div class="grid" style="margin-top:22px">
+<button class="module" onclick="openTeam()"><b>👥 Usuarios y permisos</b><span>Personal, Caja, Cocina y Barra</span></button>
 <div class="module" onclick="comandas()"><b>🧾 Comandas</b><span>Cuentas abiertas y cerradas</span></div>
+<div class="module" data-feature="qr" hidden onclick="qrManageOpen()"><b>📱 Menú QR y mesas</b><span>Solicitudes y código de acceso</span></div><div class="module" data-feature="preparation" hidden onclick="prepOpenV35('kitchen')"><b>🍳 Cocina y 🍹 Barra</b><span>Comandas y preparación en tiempo real</span></div>
 <div class="module" onclick="abrirCajaV23()"><b>💳 Caja y cobros</b><span>Cobrar cuentas y agregar consumos</span></div>
 <div class="module" onclick="autorizacionesV21()"><b>🎁 Cortesías y descuentos</b><span>Autorizar, consultar y auditar</span></div>
 <div class="module" onclick="menuAdmin()"><b>🍽️ Menú</b><span>Productos, precios y disponibilidad</span></div>
 <div class="module" onclick="historial()"><b>📚 Historial</b><span>Ventas registradas</span></div>
 <div class="module" onclick="resumenVentasV21()"><b>📊 Resumen de ventas</b><span>Ventas cobradas y cuentas abiertas</span></div>
-<div class="module"><b>💰 Finanzas globales</b><span>Próximamente · pendiente de implementación</span></div>
-<div class="module"><b>🏢 Servicios y pagos</b><span>Próximamente · pendiente de implementación</span></div>
-<div class="module"><b>🔧 Mantenimiento</b><span>Próximamente · pendiente de implementación</span></div>
+<button class="module" onclick="openManagement('finance')"><b>💰 Finanzas globales</b><span>Ingresos y gastos por período</span></button>
+<button class="module" onclick="openManagement('services')"><b>🏢 Servicios y pagos</b><span>Pagos, periodicidad y vencimientos</span></button>
+<button class="module" onclick="openManagement('maintenance')"><b>🔧 Mantenimiento</b><span>Gastos, proveedores e historial</span></button>
 <div class="module" onclick="inventario()"><b>📦 Inventario</b><span>Existencias, recetas, mermas y consumos</span></div>
-<div class="module"><b>📅 Reservaciones</b><span>Próximamente · pendiente de implementación</span></div>
+<button class="module" onclick="openManagement('reservations')"><b>📅 Reservaciones</b><span>Agenda, anticipos y seguimiento</span></button>
 </div>
 <div class="msg">Coliseo Manager 2.9 · Cancelaciones claras y registro</div>
+</section>
+
+<section id="qrManageScreen" class="screen"><button class="back" onclick="qrManageBack()">← Volver</button><h2>📱 Solicitudes QR</h2><div id="qrAdminTools" class="card" style="display:none"><h3>Código de acceso</h3><p>Solo Administrador. El código vence al cambiar la hora de Tijuana. Genera uno nuevo cada hora.</p><button class="yellow" onclick="qrGenerateCode()">Generar código</button><h2 id="qrNewCode"></h2></div><h3>Solicitudes pendientes</h3><div id="qrStaffRequests"></div><button class="dark" onclick="qrManageRefresh()">Actualizar</button></section><section id="prepBoardV35" class="screen">
+<div class="top"><div><div class="brand">COLISEO APP</div><h2 id="prepBoardTitleV35">Preparación</h2><span class="role" id="prepBoardRoleV35"></span></div><button class="dark" onclick="logout()">Salir</button></div>
+<div id="prepAdminNavV35" class="actions hidden"><button class="dark" onclick="goAdmin()">← Administración</button><button class="dark" onclick="prepOpenV35('kitchen')">🍳 Cocina</button><button class="dark" onclick="prepOpenV35('bar')">🍹 Barra</button><button class="dark" onclick="prepConfigV35()">⚙️ Productos y tiempos</button></div>
+<div class="notice">Los cronómetros empiezan cuando se agrega cada artículo a la comanda. Solo puedes avanzar los estados de tu estación.</div>
+<button class="dark" onclick="prepRefreshV35()">↻ Actualizar pedidos</button><p class="muted">Actualización automática cada 15 segundos.</p><div id="prepBoardContentV35" role="status" aria-live="polite">Cargando…</div>
+</section>
+<section id="prepConfigV35" class="screen"><button class="back" onclick="prepOpenV35('kitchen')">← Cocina</button><h2>⚙️ Configuración de preparación</h2><div class="notice">Solo Administrador. Clasifica cada producto y ajusta los límites de alertas.</div><div id="prepConfigContentV35">Cargando…</div></section>
+<section id="preparationPreviewV34" class="screen">
+<button class="back" onclick="goAdmin()">← Administración</button>
+<div class="brand">COLISEO APP · ADMINISTRACIÓN</div>
+<h2>🍳 Cocina y 🍹 Barra</h2>
+<div class="notice">VISTA PREVIA · SOLO CONSULTA. Los artículos se agrupan provisionalmente por negocio. No cambia estados, comandas ni inventario. La clasificación definitiva por producto se habilitará después.</div>
+<div class="row" style="margin-top:14px"><button class="dark" onclick="preparationPreviewV34()">↻ Actualizar pedidos</button><span class="muted">Actualización automática cada 20 segundos mientras esta pantalla esté abierta.</span></div>
+<div class="notice">Los tiempos son informativos. Cocina: aviso desde 10 min, retraso desde 20 min. Barra: aviso desde 5 min, retraso desde 10 min. El administrador podrá editar estos límites cuando se active la configuración segura en la base de datos.</div>
+<div class="card"><h3>Clasificación por producto · simulación local</h3><div class="muted">Selecciona Cocina, Barra o Sin clasificar. Estas elecciones solo afectan esta vista previa y se perderán al cerrar o recargar; todavía no se guardan en la base de datos.</div><div id="preparationRoutingEditorV34"></div></div>
+<div id="preparationPreviewContentV34" role="status">Consultando comandas…</div>
 </section>
 
 <section id="staff" class="screen">
@@ -177,7 +211,7 @@ button{cursor:pointer}
 <div id="staffUser" class="muted"></div><span class="role">PERSONAL</span></div>
 <button class="dark" onclick="logout()">Salir</button></div>
 <button class="yellow" onclick="nuevoPedido(false)">＋ Abrir nueva cuenta</button>
-<h3 class="section">Mis cuentas abiertas</h3><div id="staffOrders"></div>
+<button class="dark" onclick="qrManageOpen()">📱 Solicitudes QR</button><h3 class="section">Mis cuentas abiertas</h3><div id="staffOrders"></div>
 </section>
 
 <section id="cashier" class="screen">
@@ -186,7 +220,7 @@ button{cursor:pointer}
 <div id="cashierUser" class="muted"></div><span class="role">CAJA</span></div>
 <button class="dark" onclick="logout()">Salir</button></div>
 <button class="yellow" onclick="nuevoPedido(true)">＋ Nueva venta</button>
-<h3 class="section">Cuentas por cobrar</h3><div id="cashOrders"></div>
+<button class="dark" onclick="qrManageOpen()">📱 Solicitudes QR</button><h3 class="section">Cuentas por cobrar</h3><div id="cashOrders"></div>
 </section>
 
 <section id="pos" class="screen">
@@ -255,7 +289,7 @@ button{cursor:pointer}
 </div>
 
 <button class="yellow" onclick="crearInsumo()">Guardar insumo</button></div>
-<h3 class="section">Existencias actuales</h3><div id="inventoryList"></div>
+<h3 class="section">Existencias actuales</h3><label for="inventorySearch">Buscar insumo o negocio</label><input id="inventorySearch" type="search" oninput="renderInventory()"><label for="inventoryStatusFilter">Disponibilidad</label><select id="inventoryStatusFilter" onchange="renderInventory()"><option value="">Todas</option><option>Disponible</option><option>Existencia baja</option><option>Agotado</option><option>No disponible</option></select><div id="inventoryList"></div>
 </div>
 
 <div id="invMovePanel" class="hidden">
@@ -265,9 +299,9 @@ button{cursor:pointer}
 <div id="moveDirectionBox" class="hidden"><label>Tipo de ajuste</label><select id="moveDirection"><option value="entrada">Aumentar existencia</option><option value="salida">Disminuir existencia</option></select></div>
 <div id="mermaReasonBox" class="hidden"><label>Motivo de merma</label><select id="mermaReason"><option value="Mal estado">Mal estado</option><option value="Vencido / caducado">Vencido / caducado</option><option value="Derrame / accidente">Derrame / accidente</option><option value="Error de preparación">Error de preparación</option><option value="Otro">Otro</option></select></div>
 <div id="employeeBox" class="hidden"><label>Negocio del empleado</label><select id="employeeBusiness"><option value="Cuervos Pizza">Cuervo’s Pizza</option><option value="EL CLúB">EL CLúB</option><option value="Coliseo General">Coliseo General</option></select><label>Área</label><input id="employeeArea" placeholder="Ej. Cocina, barra, meseros"><label>Nombre de quien consumió</label><input id="employeeName" placeholder="Nombre"></div>
-<label id="moveQtyLabel">Cantidad</label><input id="moveQty" type="number" min=".001" step=".001">
+<label id="moveQtyLabel">Cantidad</label><input id="moveQty" type="number" min=".0001" step=".0001"><label for="moveUnit">Unidad del movimiento</label><select id="moveUnit"></select>
 <label>Observaciones</label><textarea id="moveNotes" placeholder="Opcional"></textarea>
-<button class="yellow" onclick="registrarMovimiento()">Registrar movimiento</button><div id="moveMsg" class="msg"></div>
+<button id="inventoryMoveSave" class="yellow" onclick="registrarMovimiento()">Registrar movimiento</button><div id="moveMsg" class="msg"></div>
 </div></div>
 
 <div id="invRecipePanel" class="hidden">
@@ -284,7 +318,7 @@ button{cursor:pointer}
 <div class="notice">Puedes capturar la receta en la unidad que realmente utilizas. Ejemplo: si Harina está en kg, puedes escribir <b>250 g</b> y Coliseo Manager realizará la conversión automáticamente.</div>
 </div>
 
-<div id="invHistoryPanel" class="hidden"><h3 class="section">Movimientos recientes</h3><div id="movementHistory"></div></div>
+<div id="invHistoryPanel" class="hidden"><h3 class="section">Últimos 100 movimientos</h3><div id="movementHistory"></div></div>
 </section>
 
 <section id="orders" class="screen"><button class="back" onclick="goAdmin()">← Volver</button><div class="brand">ADMINISTRACIÓN</div><h2>🧾 Comandas</h2><h3 class="section">Abiertas</h3><div id="openOrders"></div><h3 class="section">Cerradas</h3><div id="closedOrders"></div></section>
@@ -319,13 +353,14 @@ const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"M
 const num=n=>Number(n||0).toLocaleString("es-MX",{maximumFractionDigits:4});
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const stamp=s=>new Date(s).toLocaleString("es-MX",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+function featureReady(name){return window.ColiseoFeatures?.require(name)===true}
 function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("on"));$(id).classList.add("on");scrollTo(0,0)}
 function businessName(b){return b==="Cuervos Pizza"?"Cuervo’s Pizza":b||""}
 function orderName(o){if(o.order_type==="takeaway")return"Para llevar";if(o.order_type==="delivery")return"Delivery · "+(o.delivery_platform||"");const n=String(o.table_number||"").replace(/^mesa\s*/i,"");return"Mesa "+n}
 
 async function login(){const btn=$("loginBtn"),msg=$("loginMsg");const email=$("email").value.trim(),password=$("password").value;if(!email||!password){msg.textContent="Escribe correo y contraseña.";return}btn.disabled=true;btn.textContent="Iniciando sesión…";msg.textContent="Conectando…";try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await route(data.user)}catch(e){msg.textContent="Error: "+(e.message||"No fue posible iniciar sesión.")}finally{btn.disabled=false;btn.textContent="Iniciar sesión"}}
 async function logout(){await db.auth.signOut();me=null;show("login");$("loginMsg").textContent=""}
-async function route(u){const {data:p,error}=await db.from("profiles").select("*").eq("id",u.id).maybeSingle();if(error||!p){$("loginMsg").textContent="No fue posible cargar el perfil.";show("login");return}if(!p.active){$("loginMsg").textContent="Esta cuenta está desactivada.";show("login");return}me={...p,id:u.id};if(p.role==="admin"){$("adminUser").textContent=p.full_name||u.email;show("admin");await dashboardStockAlert()}else if(p.role==="cashier"){$("cashierUser").textContent=p.full_name||u.email;await caja()}else{$("staffUser").textContent=p.full_name||u.email;await staff()}}
+async function route(u){const {data:p,error}=await db.from("profiles").select("*").eq("id",u.id).maybeSingle();if(error||!p){$("loginMsg").textContent="No fue posible cargar el perfil.";show("login");return}if(!p.active){$("loginMsg").textContent="Esta cuenta está desactivada.";show("login");return}me={...p,id:u.id};if(p.role==="admin"){$("adminUser").textContent=p.full_name||u.email;show("admin");await dashboardStockAlert()}else if(p.role==="cashier"){$("cashierUser").textContent=p.full_name||u.email;await caja()}else if(p.role==="kitchen"||p.role==="bar"){if(!window.ColiseoFeatures?.enabled("preparation")){me=null;$("loginMsg").textContent="Tu área todavía no está disponible. Contacta a Administración.";show("login");return}await prepOpenV35(p.role)}else if(p.role==="customer"){await db.auth.signOut();me=null;$("loginMsg").textContent="Esta cuenta no tiene acceso al panel de personal.";show("login");return}else if(p.role==="staff"){$("staffUser").textContent=p.full_name||u.email;await staff()}else{me=null;$("loginMsg").textContent="Esta cuenta no tiene un área habilitada.";show("login")}}
 function goAdmin(){show("admin");dashboardStockAlert()}
 async function volverRol(){me.role==="cashier"?await caja():await staff()}
 
@@ -341,22 +376,41 @@ async function deleteMenuItem(id){if(!confirm("¿Eliminar este artículo del men
 async function editItem(id){const x=items.find(a=>a.id===id);const n=prompt("Artículo:",x.name);if(!n)return;const p=prompt("Precio de venta:",x.price);if(p===null||isNaN(+p))return;const c=prompt("Costo estimado:",x.unit_cost||0);if(c===null||isNaN(+c))return;const b=prompt("Negocio: Cuervos Pizza o EL CLúB",x.business||"Cuervos Pizza");if(!["Cuervos Pizza","EL CLúB"].includes(b)){alert("Negocio no válido.");return}const {error}=await db.from("menu_items").update({name:n.trim(),price:+p,unit_cost:+c,business:b}).eq("id",id);if(error)alert(error.message);await menuAdmin()}
 
 /* INVENTARIO 1.9 · BOTELLAS ABIERTAS Y CERRADAS */
-async function loadInventory(){
- const [a,b,c,d,e]=await Promise.all([
-  db.from("inventory_status").select("*").order("business").order("name"),
-  db.from("recipes").select("*"),
-  db.from("inventory_movements").select("*").order("movement_date",{ascending:false}).limit(100),
-  db.from("menu_items").select("*").order("name"),
-  db.from("inventory_items").select("id,display_unit,quantity_per_display_unit,serving_size,serving_unit,open_bottle_ml,open_bottle_count,unit_cost,minimum_stock,current_stock")
- ]);
- if(a.error)throw a.error;
- if(e.error)throw e.error;
- const details=new Map((e.data||[]).map(x=>[x.id,x]));
- inventoryItems=(a.data||[]).map(x=>({...x,...(details.get(x.id)||{})}));
- recipes=b.data||[];movements=c.data||[];items=d.data||[];
+let inventoryMoveBusy=false;
+const inventoryBottleBusy=new Set();
+async function inventoryRows(table,columns="*",sort="id"){
+ const result=[];
+ for(let offset=0;;offset+=500){
+  const {data,error}=await db.from(table).select(columns).order(sort).range(offset,offset+499);
+  if(error)throw error;
+  result.push(...(data||[]));if((data||[]).length<500)return result;
+ }
 }
-async function dashboardStockAlert(){const {data}=await db.from("inventory_status").select("stock_status");const arr=data||[];const low=arr.filter(x=>x.stock_status==="Existencia baja").length;const out=arr.filter(x=>x.stock_status==="Agotado"||x.stock_status==="No disponible").length;$("stockAlert").innerHTML=(low||out)?`<div class="notice">📦 Inventario: <b>${low}</b> con existencia baja · <b>${out}</b> agotados/no disponibles</div>`:""}
-async function inventario(){show("inventory");await loadInventory();renderInventory();fillMovementItems();fillRecipeProducts();renderMovementHistory();inventoryUnitUI();invTab("stock")}
+async function loadInventory(){
+ const [stock,recipeRows,history,products,extra]=await Promise.all([
+  inventoryRows("inventory_status"),inventoryRows("recipes"),
+  db.from("inventory_movements").select("*").order("movement_date",{ascending:false}).order("id",{ascending:false}).limit(100),
+  inventoryRows("menu_items"),inventoryRows("inventory_items","id,display_unit,quantity_per_display_unit,serving_size,serving_unit,open_bottle_ml,open_bottle_count,unit_cost,minimum_stock,current_stock")
+ ]);
+ if(history.error)throw history.error;
+ const details=new Map(extra.map(x=>[x.id,x]));
+ inventoryItems=stock.map(x=>({...x,...(details.get(x.id)||{})})).sort((a,b)=>String(a.business).localeCompare(String(b.business),"es")||a.name.localeCompare(b.name,"es"));
+ recipes=recipeRows;movements=history.data||[];items=products.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+}
+async function dashboardStockAlert(){
+ try{
+ const arr=(await inventoryRows("inventory_status","id,active,stock_status")).filter(x=>x.active!==false);
+ const low=arr.filter(x=>x.stock_status==="Existencia baja").length;
+ const out=arr.filter(x=>x.stock_status==="Agotado"||x.stock_status==="No disponible").length;
+ $("stockAlert").innerHTML=(low||out)?`<div class="notice">📦 Inventario: <b>${low}</b> con existencia baja · <b>${out}</b> agotados/no disponibles <button class="dark" onclick="inventario()">Revisar inventario</button></div>`:"";
+ }catch(e){$("stockAlert").textContent="No se pudieron consultar las alertas de inventario. Intenta abrir Inventario para actualizar."}
+}
+async function inventario(){
+ if(me?.role!=="admin"||!me.active){coliseoNotice("Solo Administración puede gestionar inventario.");return}
+ show("inventory");
+ try{await loadInventory();renderInventory();fillMovementItems();fillRecipeProducts();renderMovementHistory();inventoryUnitUI();invTab("stock")}
+ catch(e){$("inventoryList").textContent="No se pudo cargar inventario: "+(e.message||String(e));coliseoNotice("No se pudo cargar inventario. Recarga antes de registrar movimientos.")}
+}
 function stockClass(s){return s==="Disponible"?"ok":s==="Existencia baja"?"low":"out"}
 
 function inventoryUnitUI(){
@@ -376,10 +430,11 @@ function updateShotPreview(){
 }
 document.addEventListener("input",e=>{if(["bottleMl","shotMl","invStock"].includes(e.target.id))updateShotPreview();if(e.target.id==="recipeQty")recipeConvertPreview()});
 function renderInventory(){
- const low=inventoryItems.filter(x=>x.stock_status==="Existencia baja").length;
- const out=inventoryItems.filter(x=>["Agotado","No disponible"].includes(x.stock_status)).length;
- $("inventorySummary").innerHTML=`<div class="summary"><div class="card"><div class="muted">INSUMOS</div><div class="big">${inventoryItems.length}</div></div><div class="card"><div class="muted">EXISTENCIA BAJA</div><div class="big">${low}</div></div><div class="card"><div class="muted">AGOTADOS</div><div class="big">${out}</div></div></div>`;
- $("inventoryList").innerHTML=inventoryItems.map(x=>{
+ const low=inventoryItems.filter(x=>x.active!==false&&x.stock_status==="Existencia baja").length;
+ const out=inventoryItems.filter(x=>x.active!==false&&["Agotado","No disponible"].includes(x.stock_status)).length;
+ $("inventorySummary").innerHTML=`<div class="summary"><div class="card"><div class="muted">INSUMOS</div><div class="big">${inventoryItems.length}</div></div><div class="card"><div class="muted">EXISTENCIA BAJA</div><div class="big">${low}</div></div><div class="card"><div class="muted">AGOTADOS / NO DISPONIBLES</div><div class="big">${out}</div></div></div>`;
+ const search=($("inventorySearch")?.value||"").trim().toLowerCase(),status=$("inventoryStatusFilter")?.value||"";
+ $("inventoryList").innerHTML=inventoryItems.filter(x=>(!search||[x.name,x.business,x.category].join(" ").toLowerCase().includes(search))&&(!status||x.stock_status===status)).map(x=>{
   const bottle=x.display_unit==="botella",size=Number(x.quantity_per_display_unit||750),total=Number(x.current_stock||0),open=Number(x.open_bottle_ml||0),shot=Number(x.serving_size||45);
   const closed=Math.max(0,Math.floor((total-open)/size+0.000001)),opened=Number(x.open_bottle_count||0),shots=Math.floor(open/shot),rem=+(open-shots*shot).toFixed(4);
   const stock=bottle?`<div class="two" style="margin-top:15px"><div><div class="muted">TE QUEDAN</div><div class="stockNumber">${closed} botellas</div><div class="muted">Cerradas</div></div><div><div class="muted">BOTELLAS ABIERTAS</div><div class="stockNumber">${opened}</div><div class="muted">${num(open)} ml disponibles</div></div></div><div class="success">🍸 <b>${shots} shots de ${num(shot)} ml</b>${rem>0?` + ${num(rem)} ml`:""}<div class="muted">Rendimiento de botellas abiertas</div></div><div class="muted">Total: ${num(total)} ml · Aviso al quedar ${num(Number(x.minimum_stock||0)/size)} botellas · Costo por botella: ${money(Number(x.unit_cost||0)*size)}</div>`:`<div class="row" style="margin-top:15px"><div><div class="muted">EXISTENCIA</div><div class="stockNumber">${num(x.current_stock)} ${esc(x.unit)}</div></div><div style="text-align:right"><div class="muted">AVISO MÍNIMO</div><b>${num(x.minimum_stock)} ${esc(x.unit)}</b></div></div><div class="muted" style="margin-top:8px">Costo unitario: ${money(x.unit_cost)}</div>`;
@@ -387,18 +442,22 @@ function renderInventory(){
  }).join("")||'<div class="empty">Todavía no hay insumos registrados.</div>';
 }
 async function abrirBotella(id){
- const x=inventoryItems.find(z=>z.id===id);if(!x)return;
+ if(me?.role!=="admin"||!me.active||inventoryBottleBusy.has(id))return;
+ const x=inventoryItems.find(z=>z.id===id);if(!x||x.display_unit!=="botella")return;
+ inventoryBottleBusy.add(id);
+ try{
  const size=Number(x.quantity_per_display_unit);
  const remaining=prompt(`¿Cuántos ml contiene la botella de ${x.name} que vas a abrir?`,String(size));
  if(remaining===null)return;
  const ml=Number(remaining);
- if(!Number.isFinite(ml)||ml<=0||ml>size){alert(`Indica una cantidad entre 1 y ${size} ml.`);return}
- if(!confirm(`¿Abrir una botella de ${x.name} con ${num(ml)} ml?`))return;
- try{
-  const {error}=await db.rpc("open_inventory_bottle",{p_item:id,p_remaining_ml:ml});
-  if(error)throw error;
-  await loadInventory();renderInventory();fillMovementItems();
- }catch(e){alert("No se pudo completar la operación: "+e.message+". Comprueba el inventario antes de intentar nuevamente.")}
+ if(!Number.isFinite(ml)||ml<=0||ml>size){coliseoNotice(`Indica una cantidad mayor que 0 y hasta ${size} ml.`);return}
+ if(!await coliseoConfirm(`¿Abrir una botella de ${x.name} con ${num(ml)} ml?`))return;
+ const {error}=await db.rpc("open_inventory_bottle",{p_item:id,p_remaining_ml:ml});
+ if(error)throw error;
+ try{await loadInventory();renderInventory();fillMovementItems()}
+ catch(e){coliseoNotice("La botella se abrió, pero no se pudo actualizar la lista. Recarga antes de abrir otra.")}
+ }catch(e){coliseoNotice("No se pudo confirmar la apertura: "+(e.message||String(e))+". Revisa el inventario antes de repetir.")}
+ finally{inventoryBottleBusy.delete(id)}
 }
 async function crearInsumo(){
  const name=$("invName").value.trim(),business=$("invBusiness").value;
@@ -443,12 +502,62 @@ async function editarInsumo(id){
  if(error){alert(error.message);return}
  try{await loadInventory();renderInventory()}catch(e){alert("Cambios guardados. Recarga la página para verlos.")}
 }
-async function toggleInventory(id,v){await db.from("inventory_items").update({manual_unavailable:v,updated_at:new Date().toISOString()}).eq("id",id);await loadInventory();renderInventory()}
+async function toggleInventory(id,v){
+ if(me?.role!=="admin"||!me.active)return;
+ try{
+ const {data,error}=await db.from("inventory_items").update({manual_unavailable:v,updated_at:new Date().toISOString()}).eq("id",id).select("id");
+ if(error)throw error;
+ if(data?.length!==1)throw Error("No se confirmó el cambio de disponibilidad.");
+ try{await loadInventory();renderInventory()}catch(e){coliseoNotice("Disponibilidad guardada. Recarga para ver el cambio.")}
+ }catch(e){coliseoNotice("No se cambió la disponibilidad: "+(e.message||String(e)))}
+}
 function quickMove(id,type){invTab("move");$("moveItem").value=id;$("moveType").value=type;moveTypeUI();$("moveQty").focus()}
 function invTab(t){["stock","move","recipe","history"].forEach(x=>{$("inv"+x.charAt(0).toUpperCase()+x.slice(1)+"Panel").classList.toggle("hidden",x!==t);$("invTab"+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle("on",x===t)});if(t==="history")renderMovementHistory();if(t==="recipe")cargarReceta()}
 function fillMovementItems(){$("moveItem").innerHTML=inventoryItems.map(x=>`<option value="${x.id}">${esc(x.name)} · ${num(x.current_stock)} ${esc(x.unit)}</option>`).join("");moveTypeUI()}
-function moveTypeUI(){const t=$("moveType").value;$("mermaReasonBox").classList.toggle("hidden",t!=="merma");$("employeeBox").classList.toggle("hidden",t!=="empleado");$("moveDirectionBox").classList.toggle("hidden",t!=="ajuste");const x=inventoryItems.find(a=>a.id===$("moveItem").value);$("moveQtyLabel").textContent="Cantidad"+(x?" ("+x.unit+(x.display_unit==="botella"?"; 750 ml = 1 botella aproximadamente" : "")+")":"")}
-async function registrarMovimiento(){const id=$("moveItem").value,t=$("moveType").value,q=Number($("moveQty").value);if(!id||!q||q<=0){$("moveMsg").textContent="Indica insumo y cantidad.";return}let direction=t==="entrada"?"entrada":"salida";if(t==="ajuste")direction=$("moveDirection").value;let reason=t==="merma"?$("mermaReason").value:t==="empleado"?"Consumo de empleado":t==="cortesia"?"Cortesía":t==="entrada"?"Entrada de mercancía":"Ajuste";const business=t==="empleado"?$("employeeBusiness").value:null;const area=t==="empleado"?$("employeeArea").value.trim()||null:null;const employee=t==="empleado"?$("employeeName").value.trim()||null:null;const notes=$("moveNotes").value.trim()||null;const {error}=await db.rpc("record_inventory_movement",{p_item:id,p_type:t,p_reason:reason,p_quantity:q,p_direction:direction,p_business:business,p_employee_area:area,p_employee_name:employee,p_notes:notes,p_order:null});if(error){$("moveMsg").textContent="Error: "+error.message;return}$("moveMsg").textContent="✓ Movimiento registrado.";$("moveQty").value="";$("moveNotes").value="";$("employeeArea").value="";$("employeeName").value="";await loadInventory();renderInventory();fillMovementItems();renderMovementHistory()}
+function moveTypeUI(){
+ const t=$("moveType").value;
+ $("mermaReasonBox").classList.toggle("hidden",t!=="merma");$("employeeBox").classList.toggle("hidden",t!=="empleado");$("moveDirectionBox").classList.toggle("hidden",t!=="ajuste");
+ const x=inventoryItems.find(a=>a.id===$("moveItem").value);
+ $("moveQtyLabel").textContent="Cantidad"+(x&&x.display_unit==="botella"?" · "+num(x.quantity_per_display_unit)+" ml por botella":"");
+ const values=x?.display_unit==="botella"?[x.unit,"botella",...(Number(x.serving_size)>0?["shot"]:[])]:[x?.unit||"pieza"];
+ $("moveUnit").innerHTML=values.map(u=>`<option value="${esc(u)}">${esc(u)}${u==="shot"?" ("+num(x.serving_size)+" ml)":""}</option>`).join("");
+}
+async function registrarMovimiento(){
+ if(inventoryMoveBusy)return;
+ const msg=$("moveMsg");
+ try{
+ if(me?.role!=="admin"||!me.active)throw Error("Solo Administración puede registrar movimientos.");
+ const id=$("moveItem").value,t=$("moveType").value,unit=$("moveUnit").value;
+ const x=inventoryItems.find(x=>x.id===id),entered=Number($("moveQty").value);
+ if(!x||!Number.isFinite(entered)||entered<=0)throw Error("Indica insumo y cantidad válida.");
+ if(!["entrada","merma","empleado","cortesia","ajuste"].includes(t))throw Error("Tipo de movimiento inválido.");
+ let factor=1;
+ if(unit!==x.unit){
+  if(x.display_unit!=="botella"||!["botella","shot"].includes(unit))throw Error("Unidad inválida.");
+  factor=Number(unit==="botella"?x.quantity_per_display_unit:x.serving_size);
+ }
+ const q=Math.round(entered*factor*10000)/10000;
+ if(!Number.isFinite(q)||q<=0)throw Error("Cantidad fuera de rango.");
+ if(unit==="botella"&&t==="entrada"&&!Number.isInteger(entered))throw Error("Captura botellas enteras para una entrada de botellas cerradas.");
+ const direction=t==="entrada"?"entrada":t==="ajuste"?$("moveDirection").value:"salida";
+ if(!["entrada","salida"].includes(direction))throw Error("Dirección inválida.");
+ const business=t==="empleado"?$("employeeBusiness").value:null;
+ const area=t==="empleado"?$("employeeArea").value.trim():null;
+ const employee=t==="empleado"?$("employeeName").value.trim():null;
+ if(t==="empleado"&&(!area||!employee||!["Cuervos Pizza","EL CLúB","Coliseo General"].includes(business)))throw Error("Indica negocio, área y nombre de quien consumió.");
+ const notes=$("moveNotes").value.trim()||null;
+ if(t==="ajuste"&&!notes)throw Error("Describe el motivo del ajuste en Notas.");
+ const reason=t==="merma"?$("mermaReason").value:t==="empleado"?"Consumo de empleado":t==="cortesia"?"Cortesía":t==="entrada"?"Entrada de mercancía":"Ajuste";
+ inventoryMoveBusy=true;$("inventoryMoveSave").disabled=true;msg.textContent="Guardando…";
+ const {error}=await db.rpc("record_inventory_movement",{p_item:id,p_type:t,p_reason:reason,p_quantity:q,p_direction:direction,p_business:business,p_employee_area:area,p_employee_name:employee,p_notes:notes,p_order:null});
+ if(error)throw error;
+ $("moveQty").value="";$("moveNotes").value="";$("employeeArea").value="";$("employeeName").value="";
+ msg.textContent="✓ Movimiento registrado.";
+ try{await loadInventory();renderInventory();fillMovementItems();renderMovementHistory()}
+ catch(e){msg.textContent="Movimiento guardado. No se pudo actualizar la lista; recarga antes de registrar otro."}
+ }catch(e){msg.textContent="No se pudo confirmar el movimiento: "+(e.message||String(e))+" Revisa el historial antes de repetir."}
+ finally{inventoryMoveBusy=false;$("inventoryMoveSave").disabled=false}
+}
 function movementLabel(x){const map={entrada:"Entrada",venta:"Venta",merma:"Merma",empleado:"Empleado",cortesia:"Cortesía",ajuste:"Ajuste"};return map[x]||x}
 function renderMovementHistory(){$("movementHistory").innerHTML=movements.map(m=>{const i=inventoryItems.find(x=>x.id===m.inventory_item_id);return `<div class="card"><div class="row"><div><b>${esc(i?.name||"Insumo")}</b><div class="muted">${stamp(m.movement_date)} · ${esc(movementLabel(m.movement_type))}</div></div><div class="${m.direction==="entrada"?"ok":"out"} status">${m.direction==="entrada"?"+":"−"} ${num(m.quantity)} ${esc(i?.unit||"")}</div></div>${m.reason?`<div class="muted" style="margin-top:8px">Motivo: ${esc(m.reason)}</div>`:""}${m.employee_name?`<div style="margin-top:6px">👤 ${esc(m.employee_name)}${m.employee_area?" · "+esc(m.employee_area):""}</div>`:""}${m.business?`<div class="muted">${esc(businessName(m.business))}</div>`:""}${m.notes?`<div class="muted">Nota: ${esc(m.notes)}</div>`:""}</div>`}).join("")||'<div class="empty">Todavía no hay movimientos.</div>'}
 
@@ -480,9 +589,74 @@ async function verOrden(id){const [{data:o,error:oe},{data:i,error:ie}]=await Pr
 
 /* CAJA */
 async function caja(){show("cashier");const [{data:o},{data:p}]=await Promise.all([db.from("orders").select("*").eq("status","open").order("opened_at",{ascending:false}),db.from("profiles").select("id,full_name")]);$("cashOrders").innerHTML=(o||[]).map(x=>{const u=(p||[]).find(y=>y.id===x.assigned_to);return `<div class="order"><div class="row"><div><b>${orderName(x)}</b><div class="muted">${stamp(x.opened_at)} · ${esc(u?.full_name||"Personal")}</div></div><div><span class="badge cash">POR COBRAR</span><div class="amount">${money(x.total)}</div></div></div><div class="actions"><button class="dark" onclick="verOrden('${x.id}')">Ver</button><button class="yellow" style="width:auto;margin:0" onclick="cobrar('${x.id}')">Cobrar</button></div></div>`}).join("")||'<div class="empty">No hay cuentas por cobrar.</div>'}
-async function cobrar(id){const pay=prompt("Método de pago: Efectivo, Tarjeta, Transferencia u Otro","Efectivo");if(!pay||!confirm("¿Pago recibido y cerrar cuenta?"))return;const inv=await db.rpc("process_order_inventory",{p_order:id});if(inv.error){alert("No se puede cerrar: "+inv.error.message);return}const {error}=await db.from("orders").update({status:"closed",payment_method:pay,closed_at:new Date().toISOString(),updated_by:me.id}).eq("id",id);if(error){alert(error.message);return}await caja()}
+async function cobrar(id){
+ if(!me||!["admin","cashier"].includes(me.role)){alert("Solo Caja o Administración puede cobrar.");return}
+ const {data:order,error:orderError}=await db.from("orders").select("id,table_number,total,status").eq("id",id).single();
+ if(orderError||!order||order.status!=="open"){alert("Esta cuenta ya no está abierta.");await caja();return}
+ const total=Math.round(Number(order.total)*100);
+ if(!Number.isSafeInteger(total)||total<0){alert("Total inválido.");return}
+ const money=n=>"$"+(n/100).toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const overlay=document.createElement("div");
+ overlay.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto";
+ overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Cobrar cuenta");
+ const panel=document.createElement("div");
+ panel.style.cssText="background:#191919;border:2px solid #e8bd54;border-radius:20px;padding:24px;width:min(100%,440px);max-height:100%;overflow-y:auto;color:#fff;box-sizing:border-box;font:inherit";
+ const heading=document.createElement("h2");heading.textContent="Cobrar · Mesa "+order.table_number;panel.append(heading);
+ const due=document.createElement("p");due.style.cssText="font-size:24px;font-weight:bold";due.textContent="Total: "+money(total);panel.append(due);
+ const label=document.createElement("label");label.textContent="Método de pago";label.style.display="block";panel.append(label);
+ const select=document.createElement("select");select.id="payment-method";label.htmlFor=select.id;select.style.cssText="width:100%;padding:14px;margin:10px 0 18px;background:#292929;color:white;border:1px solid #777;border-radius:10px;font-size:18px";
+ for(const method of ["Efectivo","Tarjeta","Transferencia",...(window.ColiseoFeatures?.enabled("mixedPayments")?["Mixto"]:[])]){const opt=document.createElement("option");opt.value=method;opt.textContent=method;select.append(opt)}panel.append(select);
+ const cashBox=document.createElement("div");const cashLabel=document.createElement("label");cashLabel.textContent="¿Cuánto efectivo entrega el cliente?";cashBox.append(cashLabel);
+ const cash=document.createElement("input");cash.id="cash-received";cashLabel.htmlFor=cash.id;cash.type="number";cash.min="0";cash.step="0.01";cash.inputMode="decimal";cash.placeholder="Ej. 500.00";cash.style.cssText="display:block;width:100%;box-sizing:border-box;padding:14px;margin:10px 0;background:#292929;color:white;border:1px solid #777;border-radius:10px;font-size:22px";cashBox.append(cash);
+ const change=document.createElement("div");change.style.cssText="font-size:25px;font-weight:bold;color:#e8bd54;padding:14px 0";cashBox.append(change);panel.append(cashBox);
+ const mixedBox=document.createElement("div");mixedBox.style.cssText="display:none;padding:12px 0";const mixedInputs={};for(const method of ["Efectivo","Tarjeta","Transferencia"]){const lab=document.createElement("label");lab.textContent="Importe con "+method;const inp=document.createElement("input");inp.id="mixed-"+method.toLowerCase();lab.htmlFor=inp.id;inp.type="number";inp.min="0";inp.step="0.01";inp.value="0";inp.inputMode="decimal";inp.style.cssText="display:block;width:100%;box-sizing:border-box;padding:12px;margin:5px 0 12px;background:#292929;color:white;border:1px solid #777;border-radius:10px";mixedBox.append(lab,inp);mixedInputs[method]=inp;}panel.append(mixedBox);
+ const feedback=document.createElement("p");feedback.style.cssText="min-height:22px;color:#f4a4a4";panel.append(feedback);
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;flex-wrap:wrap";
+ const cancel=document.createElement("button");cancel.textContent="Cancelar";cancel.style.cssText="padding:14px 18px;border-radius:10px;background:#333;color:#fff;border:1px solid #777;flex:1";
+ const confirmBtn=document.createElement("button");confirmBtn.textContent="Confirmar cobro";confirmBtn.style.cssText="padding:14px 18px;border-radius:10px;background:#e8bd54;color:#111;border:0;font-weight:bold;flex:1";
+ actions.append(cancel,confirmBtn);panel.append(actions);overlay.append(panel);document.body.append(overlay);
+ let busy=false;
+ const cashCents=()=>{const value=cash.value.trim();if(!/^\d+(?:\.\d{1,2})?$/.test(value))return null;const cents=Math.round(Number(value)*100);return Number.isSafeInteger(cents)?cents:null};
+ const mixedCents=method=>{const v=mixedInputs[method].value.trim();if(!/^\d+(?:\.\d{1,2})?$/.test(v))return null;const n=Math.round(Number(v)*100);return Number.isSafeInteger(n)?n:null};
+ const refresh=()=>{
+  const isCash=select.value==="Efectivo",isMixed=select.value==="Mixto";
+  const parts=isMixed?["Efectivo","Tarjeta","Transferencia"].map(mixedCents):[];
+  const cashDue=isMixed?parts[0]:total;
+  const requiresCash=isCash||(isMixed&&cashDue>0);
+  const validParts=parts.every(x=>x!==null)&&parts.reduce((a,b)=>a+b,0)===total;
+  const received=cashCents();
+  mixedBox.style.display=isMixed?"block":"none";
+  cashBox.style.display=requiresCash?"block":"none";
+  feedback.textContent=isMixed&&!validParts?"Los importes deben sumar "+money(total):"";
+  change.textContent=received===null?"Ingresa el efectivo recibido":received<cashDue?"Faltan "+money(cashDue-received):"CAMBIO A ENTREGAR: "+money(received-cashDue);
+  confirmBtn.disabled=busy||(isMixed&&!validParts)||(requiresCash&&(received===null||received<cashDue));
+  confirmBtn.style.opacity=confirmBtn.disabled?".45":"1";
+ };
+ const close=()=>{if(!busy)overlay.remove()};
+ cancel.onclick=close;select.onchange=refresh;cash.oninput=refresh;Object.values(mixedInputs).forEach(x=>x.oninput=refresh);refresh();
+ confirmBtn.onclick=async()=>{
+  if(busy)return;
+  if(select.value==="Mixto"&&!window.ColiseoFeatures?.enabled("mixedPayments"))return;
+  const isCash=select.value==="Efectivo",isMixed=select.value==="Mixto",received=cashCents();
+  const parts=isMixed?["Efectivo","Tarjeta","Transferencia"].map(mixedCents):[];const cashDue=isMixed?parts[0]:total;
+  if((isCash||(isMixed&&cashDue>0))&&(received===null||received<cashDue))return;
+  if(isMixed&&(parts.some(x=>x===null)||parts.reduce((a,b)=>a+b,0)!==total))return;
+  busy=true;cancel.disabled=true;refresh();feedback.textContent="Registrando cobro…";
+  try{
+   const {data:latest,error:checkError}=await db.from("orders").select("total,status").eq("id",id).single();
+   if(checkError||!latest||latest.status!=="open"||Math.round(Number(latest.total)*100)!==total)throw Error("La cuenta cambió. Actualiza Caja antes de cobrar.");
+   const {error}=isMixed?await db.rpc("close_order_mixed",{p_order:id,p_cash:parts[0]/100,p_card:parts[1]/100,p_transfer:parts[2]/100}):await db.rpc("close_order_v2",{p_order:id,p_payment:select.value});
+   if(error)throw Error("No se pudo cerrar la cuenta: "+error.message);
+   overlay.remove();alert(isCash||(isMixed&&cashDue>0)?"Cobro registrado. Cambio a entregar: "+money(received-cashDue):"Cobro registrado correctamente.");await caja();return;
+  }catch(e){
+   busy=false;cancel.disabled=false;refresh();
+   feedback.textContent=e.message||"Error al registrar el cobro.";
+  }
+ };
+}
 
 /* ADMIN COMANDAS */
+
 async function comandas(){show("orders");const {data}=await db.from("orders").select("*").order("opened_at",{ascending:false}).limit(200);const card=o=>`<div class="order"><div class="row"><div><b>${orderName(o)}</b><div class="muted">${stamp(o.opened_at)}</div></div><div><span class="badge ${o.status==="open"?"open":"closed"}">${o.status==="open"?"ABIERTA":"CERRADA"}</span><div class="amount">${money(o.total)}</div></div></div><div class="actions"><button class="dark" onclick="detalle('${o.id}')">Administrar</button></div></div>`;$("openOrders").innerHTML=(data||[]).filter(x=>x.status==="open").map(card).join("")||'<div class="empty">Sin cuentas abiertas</div>';$("closedOrders").innerHTML=(data||[]).filter(x=>x.status==="closed").slice(0,40).map(card).join("")||'<div class="empty">Sin cuentas cerradas</div>'}
 async function detalle(id){show("detail");const [{data:o},{data:i},{data:p}]=await Promise.all([db.from("orders").select("*").eq("id",id).single(),db.from("order_items").select("*").eq("order_id",id),db.from("profiles").select("id,full_name").eq("active",true)]);current={o,i:i||[],p:p||[]};const cv=current.i.filter(x=>x.business==="Cuervos Pizza").reduce((s,x)=>s+ +x.line_total,0);const cl=current.i.filter(x=>x.business==="EL CLúB").reduce((s,x)=>s+ +x.line_total,0);$("detailBody").innerHTML=`<div class="card"><div class="row"><div><span class="badge ${o.status==="open"?"open":"closed"}">${o.status==="open"?"ABIERTA":"CERRADA"}</span><h3>${orderName(o)}</h3></div><div class="amount">${money(o.total)}</div></div><div class="summary"><div class="card"><div class="muted">Cuervo’s Pizza</div><div class="big">${money(cv)}</div></div><div class="card"><div class="muted">EL CLúB</div><div class="big">${money(cl)}</div></div></div>${o.order_type==="table"?`<label>Mesa</label><input id="dTable" type="number" min="1" value="${esc(String(o.table_number).replace(/^mesa\s*/i,""))}">`:""}<label>Personal asignado</label><select id="dStaff">${(p||[]).map(x=>`<option value="${x.id}" ${x.id===o.assigned_to?"selected":""}>${esc(x.full_name||"Personal")}</option>`).join("")}</select><button class="yellow" onclick="saveOrder()">Guardar cambios</button></div><h3 class="section">Productos</h3>${current.i.map(x=>`<div class="card"><div class="row"><div><b>${esc(x.item_name)}</b><div class="muted">${x.quantity} × ${money(x.unit_price)} · ${esc(businessName(x.business))}</div></div><b>${money(x.line_total)}</b></div><div class="actions"><button class="dark" onclick="qtyAdmin('${x.id}',${x.quantity})">Cantidad</button><button class="danger" onclick="removeItem('${x.id}')">Quitar</button></div></div>`).join("")}<div class="card"><label>Método de pago</label><select id="dPay"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select>${o.status==="open"?`<button class="yellow" onclick="closeAdmin()">Cerrar cuenta</button>`:`<button class="yellow" onclick="reopen()">Reabrir cuenta</button>`}<button class="danger" style="width:100%;margin-top:12px" onclick="deleteOrder()">Eliminar permanentemente</button></div>`}
 async function saveOrder(){const u={assigned_to:$("dStaff").value,updated_by:me.id};if(current.o.order_type==="table"){if(!$("dTable").value)return;u.table_number=$("dTable").value}const {error}=await db.from("orders").update(u).eq("id",current.o.id);if(error)alert(error.message);else await detalle(current.o.id)}
@@ -516,18 +690,10 @@ guardarPedido = async function(){
   if(error)throw error;
   basket=[];
   const bottles=(data?.opened_bottles||[]).map(x=>`🍾 ${x.count} ${x.count===1?"botella abierta":"botellas abiertas"} de ${x.name} (${x.ml} ml)`);
-  alert("✓ Pedido confirmado. Inventario actualizado."+(bottles.length?"\n"+bottles.join("\n"):""));
+  coliseoNotice("✓ Pedido confirmado. Inventario actualizado."+(bottles.length?"\n"+bottles.join("\n"):""));
   await volverRol();
  }catch(e){$("orderMsg").textContent="No se pudo confirmar: "+e.message+". Comprueba las cuentas antes de reintentar."}
  finally{btn.disabled=false;btn.textContent="Guardar cuenta"}
-};
-
-cobrar = async function(id){
- const pay=prompt("Método de pago: Efectivo, Tarjeta, Transferencia u Otro","Efectivo");
- if(!pay||!confirm("¿Pago recibido y cerrar cuenta?"))return;
- const {error}=await db.rpc("close_order_v2",{p_order:id,p_payment:pay});
- if(error){alert("No se pudo cerrar: "+error.message);return}
- await caja();
 };
 
 closeAdmin = async function(){
@@ -615,7 +781,7 @@ async function resumenVentasV21(){
  host.textContent="Cargando…";
  const {data,error}=await db.from("orders").select("id,total,status,opened_at").order("opened_at",{ascending:false}).limit(1000);
  if(error){host.textContent="No se pudo consultar: "+error.message;return}
- const a=data||[],closed=a.filter(x=>x.status==="closed"),opened=a.filter(x=>x.status==="open");
+ const a=data||[],closed=a.filter(x=>x.status==="closed"&&!x.is_test),opened=a.filter(x=>x.status==="open");
  const sum=arr=>arr.reduce((v,x)=>v+Number(x.total||0),0);
  host.innerHTML='<div class="summary"><div class="card"><div class="muted">Cuentas cobradas</div><div class="big">'+closed.length+'</div><div class="amount">'+money(sum(closed))+'</div></div><div class="card"><div class="muted">Cuentas abiertas</div><div class="big">'+opened.length+'</div><div class="amount">'+money(sum(opened))+'</div></div></div><div class="muted">Últimas '+a.length+' cuentas registradas (máximo 1,000).</div>';
 }
@@ -963,7 +1129,7 @@ function create30(){
  if(!document.getElementById('moduloCortesV30')){const after=document.querySelector('.module[onclick="resumenVentasV21()"]');if(after){const mod=document.createElement('div');mod.id='moduloCortesV30';mod.className='module';mod.innerHTML='<b>🏦 Ventas por negocio</b><span>Cuervo’s Pizza, EL CLúB y total Coliseo</span>';mod.onclick=()=>abrirCortesV30();after.insertAdjacentElement('afterend',mod)}}
  if(!document.getElementById('cortesV30')){const sec=document.createElement('section');sec.id='cortesV30';sec.className='screen';sec.innerHTML='<button class="back" onclick="goAdmin()">← Volver a administración</button><div class="brand">COLISEO FOOD PARK</div><h2>🏦 Ventas por negocio</h2><div class="notice">Ventas cobradas por negocio. No representa utilidades ni sustituye el conteo físico del efectivo.</div><label>Selecciona la fecha</label><input id="fechaCortesV30" type="date"><button class="yellow" onclick="consultarCortesV30()">Consultar ventas</button><div id="resultadoCortesV30" style="margin-top:18px"></div>';document.querySelector('main.app').appendChild(sec)}
 }
-async function page30(table,cols,date){let all=[];for(let i=0;i<10000;i+=500){const {data,error}=await db.from(table).select(cols).eq('business_date',date).range(i,i+499);if(error)throw error;all.push(...(data||[]));if((data||[]).length<500)return all}throw Error('Hay demasiados registros para este reporte')}
+async function page30(table,cols,date){let all=[];for(let i=0;i<10000;i+=500){let q=db.from(table).select(cols);if(date)q=q.eq('business_date',date);const {data,error}=await q.range(i,i+499);if(error)throw error;all.push(...(data||[]));if((data||[]).length<500)return all}throw Error('Hay demasiados registros para este reporte')}
 window.abrirCortesV30=async()=>{if(me?.role!=='admin'){alert('Solo administración');return}document.getElementById('fechaCortesV30').value=date30();show('cortesV30');await consultarCortesV30()};
 window.consultarCortesV30=async()=>{
  if(me?.role!=='admin')return;
@@ -971,18 +1137,18 @@ window.consultarCortesV30=async()=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){host.textContent='Selecciona una fecha válida';return}
  host.textContent='Consultando ventas cobradas…';
  try{
- const [orders,split]=await Promise.all([page30('orders','id,total,status,payment_method,business_date',date),page30('v_order_business_split','order_id,business,status,payment_method,net_business,gross_business,business_date',date)]);
- const closed=orders.filter(o=>o.status==='closed'),open=orders.filter(o=>o.status==='open');
+ const [orders,split]=await Promise.all([page30('orders','*',date),page30('v_order_business_split','order_id,business,status,payment_method,net_business,gross_business,business_date',date)]);const payments=orders.some(o=>o.status==='closed'&&!o.is_test&&String(o.payment_method||'').trim().toLowerCase()==='mixto')?await page30('order_payments','order_id,method,amount',null):[];const paymentMap=new Map();for(const p of payments){if(!paymentMap.has(p.order_id))paymentMap.set(p.order_id,[]);paymentMap.get(p.order_id).push(p)}
+ const closed=orders.filter(o=>o.status==='closed'&&!o.is_test),open=orders.filter(o=>o.status==='open');
  const byId=new Map(closed.map(o=>[o.id,o]));const sums={'Cuervos Pizza':{total:0,ids:new Set(),pay:{}},'EL CLúB':{total:0,ids:new Set(),pay:{}}};const perOrder=new Map(),seen=new Set();
  const payment=x=>{const s=String(x||'').trim().toLowerCase();return s==='efectivo'?'Efectivo':s==='tarjeta'?'Tarjeta':s==='transferencia'?'Transferencia':'Otro / sin especificar'};
- for(const row of split){if(row.status!=='closed')continue;const order=byId.get(row.order_id);if(!order)continue;const b=String(row.business||'').trim();const business=b==='Cuervo’s Pizza'?'Cuervos Pizza':b==='EL CLUB'?'EL CLúB':b;if(!sums[business])throw Error('Negocio no reconocido: '+b);const key=row.order_id+'|'+business;if(seen.has(key))throw Error('Desglose duplicado en una cuenta');seen.add(key);const amount=Number(row.net_business);if(!Number.isFinite(amount))throw Error('Importe inválido');sums[business].total+=amount;sums[business].ids.add(row.order_id);const pay=payment(order.payment_method);sums[business].pay[pay]=(sums[business].pay[pay]||0)+amount;perOrder.set(row.order_id,(perOrder.get(row.order_id)||0)+amount)}
+ for(const row of split){if(row.status!=='closed')continue;const order=byId.get(row.order_id);if(!order)continue;const b=String(row.business||'').trim();const business=b==='Cuervo’s Pizza'?'Cuervos Pizza':b==='EL CLUB'?'EL CLúB':b;if(!sums[business])throw Error('Negocio no reconocido: '+b);const key=row.order_id+'|'+business;if(seen.has(key))throw Error('Desglose duplicado en una cuenta');seen.add(key);const amount=Number(row.net_business);if(!Number.isFinite(amount))throw Error('Importe inválido');sums[business].total+=amount;sums[business].ids.add(row.order_id);if(String(order.payment_method||'').trim().toLowerCase()==='mixto'){const parts=paymentMap.get(order.id)||[];const grand=Number(order.total);if(grand<=0||Math.abs(parts.reduce((n,p)=>n+Number(p.amount),0)-grand)>.011)throw Error('Desglose de pago mixto inválido');for(const part of parts){const pay=payment(part.method);sums[business].pay[pay]=(sums[business].pay[pay]||0)+amount*Number(part.amount)/grand}}else{const pay=payment(order.payment_method);sums[business].pay[pay]=(sums[business].pay[pay]||0)+amount}perOrder.set(row.order_id,(perOrder.get(row.order_id)||0)+amount)}
  const differences=closed.filter(o=>Math.abs(Number(o.total||0)-(perOrder.get(o.id)||0))>.011);if(differences.length)throw Error('Hay '+differences.length+' cuenta(s) con diferencias entre ventas y desglose. Revisa los datos antes del corte.');
  const methods=['Efectivo','Tarjeta','Transferencia','Otro / sin especificar'];
  const lines=pay=>methods.map(m=>'<div class="row" style="padding:9px 0"><span>'+m+'</span><b>'+fmt30(pay[m]||0)+'</b></div>').join('');
  const card=b=>'<div class="card"><h3>'+(b==='Cuervos Pizza'?'Cuervo’s Pizza':b)+'</h3><div class="amount">'+fmt30(sums[b].total)+'</div><div class="muted">Cuentas con productos de este negocio: '+sums[b].ids.size+'</div><div class="divider"></div>'+lines(sums[b].pay)+'</div>';
  const general={};for(const m of methods)general[m]=(sums['Cuervos Pizza'].pay[m]||0)+(sums['EL CLúB'].pay[m]||0);
  const total=sums['Cuervos Pizza'].total+sums['EL CLúB'].total,charged=closed.reduce((a,o)=>a+Number(o.total||0),0);
- host.innerHTML='<div class="success">✓ Importes conciliados con cuentas cobradas.</div><div class="summary"><div class="card"><div class="muted">CUENTAS COBRADAS</div><div class="big">'+closed.length+'</div></div><div class="card"><div class="muted">CUENTAS ABIERTAS</div><div class="big">'+open.length+'</div></div></div>'+card('Cuervos Pizza')+card('EL CLúB')+'<div class="card"><h3>🏛️ TOTAL COLISEO FOOD PARK</h3><div class="amount">'+fmt30(total)+'</div><div class="divider"></div>'+lines(general)+'<div class="divider"></div><div class="row"><span>Total registrado en cuentas</span><b>'+fmt30(charged)+'</b></div><div class="row"><span>Diferencia</span><b>'+fmt30(total-charged)+'</b></div></div><div class="notice">Las cuentas con productos de ambos negocios se distribuyen según el desglose de Supabase. El método de pago se aplica a la cuenta completa; no admite dos métodos distintos en la misma cuenta.</div>';
+ host.innerHTML='<div class="success">✓ Importes conciliados con cuentas cobradas.</div><div class="summary"><div class="card"><div class="muted">CUENTAS COBRADAS</div><div class="big">'+closed.length+'</div></div><div class="card"><div class="muted">CUENTAS ABIERTAS</div><div class="big">'+open.length+'</div></div></div>'+card('Cuervos Pizza')+card('EL CLúB')+'<div class="card"><h3>🏛️ TOTAL COLISEO FOOD PARK</h3><div class="amount">'+fmt30(total)+'</div><div class="divider"></div>'+lines(general)+'<div class="divider"></div><div class="row"><span>Total registrado en cuentas</span><b>'+fmt30(charged)+'</b></div><div class="row"><span>Diferencia</span><b>'+fmt30(total-charged)+'</b></div></div><div class="notice">Las cuentas con productos de ambos negocios se distribuyen según el desglose de Supabase. Los pagos mixtos se distribuyen proporcionalmente entre ambos negocios.</div>';
  }catch(e){host.innerHTML='<div class="notice">⚠️ No se puede generar un reporte confiable: '+esc30(e.message||String(e))+'</div>'}
 };
 create30();
@@ -1005,12 +1171,12 @@ async function getSales(date){let all=[];for(let i=0;i<10000;i+=500){const {data
 function block(){if(field(ID))return;const admin=document.querySelector('.module[onclick="resumenVentasV21()"]');if(admin){const btn=document.createElement('div');btn.className='module';btn.innerHTML='<b>💵 Caja diaria</b><span>Fondo, movimientos, cierre e historial</span>';btn.onclick=window.openCashV31;admin.insertAdjacentElement('afterend',btn);}const el=document.createElement('section');el.className='screen';el.id=ID;el.innerHTML=`<button class="back" onclick="goAdmin()">← Volver a administración</button><div class="brand">COLISEO FOOD PARK</div><h2>💵 Caja diaria</h2><div class="notice">Una caja física para ambos negocios. El fondo no es una venta. Solo administración puede registrar y confirmar cierres.</div><div id="cashContentV31">Cargando…</div>`;document.querySelector('main.app').appendChild(el);}
 function notice(s){field('cashContentV31').innerHTML='<div class="notice">'+clean(s)+'</div><button class="yellow" onclick="refreshCashV31()">Reintentar</button>';}
 window.openCashV31=async()=>{if(me?.role!=='admin'){alert('Solo administración');return;}show(ID);await refreshCashV31();};
-window.refreshCashV31=async()=>{if(me?.role!=='admin')return;const host=field('cashContentV31');host.textContent='Consultando caja…';try{const {data,error}=await db.from('cash_sessions_v31').select('*').order('opened_at',{ascending:false}).limit(40);if(error)throw error;const rows=data||[];active=rows.find(x=>x.status==='open')||null;if(!active){host.innerHTML=`<div class="card"><h3>Abrir caja</h3><p>Indica el fondo de efectivo que recibes al comenzar el turno.</p><label>Fondo inicial (MXN)</label><input id="fundV31" type="number" min="0" step="0.01" placeholder="Ej. 1000.00"><button class="yellow" onclick="startCashV31()">Abrir caja</button></div>`;}else{const [sales,movements]=await Promise.all([getSales(active.business_date),loadRows('cash_movements_v31','id,created_at,kind,amount,reason','session_id',active.id)]);const entries=movements.filter(x=>x.kind==='entry').reduce((s,x)=>s+Number(x.amount),0);const out=movements.filter(x=>x.kind!=='entry').reduce((s,x)=>s+Number(x.amount),0);const expected=Number(active.opening_fund)+sales.efectivo+entries-out;host.innerHTML=`<div class="card"><h3>Caja abierta · ${clean(active.business_date)}</h3><div class="row"><span>Fondo inicial</span><b>${fmt(active.opening_fund)}</b></div><div class="row"><span>Ventas en efectivo</span><b>${fmt(sales.efectivo)}</b></div><div class="row"><span>Entradas adicionales</span><b>${fmt(entries)}</b></div><div class="row"><span>Gastos y retiros</span><b>−${fmt(out)}</b></div><div class="divider"></div><div class="row"><b>Efectivo esperado</b><b>${fmt(expected)}</b></div><div class="divider"></div><div class="row"><span>Ventas tarjeta</span><b>${fmt(sales.tarjeta)}</b></div><div class="row"><span>Ventas transferencia</span><b>${fmt(sales.transferencia)}</b></div>${sales.otro?`<div class="notice">⚠️ ${fmt(sales.otro)} sin método de pago reconocido; revisa esas cuentas.</div>`:''}${sales.abiertas?`<div class="notice">⚠️ ${sales.abiertas} cuenta(s) abiertas. Debes cobrarlas antes de cerrar.</div>`:''}</div><div class="card"><h3>Registrar movimiento de efectivo</h3><label>Tipo de movimiento</label><select id="kindV31"><option value="expense">Gasto pagado de caja</option><option value="withdrawal">Retiro de efectivo</option><option value="entry">Entrada adicional (no venta)</option></select><label>Importe (MXN)</label><input id="movementAmountV31" type="number" min="0.01" step="0.01"><label>Motivo</label><input id="movementReasonV31" placeholder="Explica el movimiento"><button class="yellow" onclick="moveCashV31()">Guardar movimiento</button><div class="divider"></div><h3>Movimientos del turno</h3>${movements.length?movements.map(x=>`<div class="row"><span>${x.kind==='entry'?'Entrada':x.kind==='expense'?'Gasto':'Retiro'} · ${clean(x.reason)}</span><b>${x.kind==='entry'?'+':'−'}${fmt(x.amount)}</b></div>`).join(''):'<p>Sin movimientos.</p>'}</div><div class="card"><h3>Realizar cierre</h3><p>Cuenta físicamente todo el efectivo, incluyendo el fondo inicial.</p><label>Efectivo contado (MXN)</label><input id="countedV31" type="number" min="0" step="0.01" oninput="previewCashV31()"><label>Fondo que dejarás para el siguiente turno</label><input id="nextFundV31" type="number" min="0" step="0.01" oninput="previewCashV31()"><div id="previewV31" class="notice">Ingresa el efectivo contado para calcular la diferencia.</div><label>Observaciones</label><textarea id="notesV31" rows="3" placeholder="Faltantes, sobrantes o aclaraciones"></textarea><button class="yellow" onclick="closeCashV31()">Confirmar cierre de caja</button></div>`;window.expectedCashV31=expected;}
+window.refreshCashV31=async()=>{if(me?.role!=='admin')return;const host=field('cashContentV31');host.textContent='Consultando caja…';try{const {data,error}=await db.from('cash_sessions_v31').select('*').order('opened_at',{ascending:false}).limit(40);if(error)throw error;const rows=data||[];active=rows.find(x=>x.status==='open')||null;if(!active){host.innerHTML=`<div class="card"><h3>Abrir caja</h3><p>Indica el fondo de efectivo que recibes al comenzar el turno.</p><label>Fondo inicial (MXN)</label><input id="fundV31" type="number" min="0" step="0.01" placeholder="Ej. 1000.00"><button class="yellow" onclick="startCashV31()">Abrir caja</button></div>`;}else{const [sales,movements]=await Promise.all([getSales(active.business_date),loadRows('cash_movements_v31','id,created_at,kind,amount,reason','session_id',active.id)]);const entries=movements.filter(x=>!x.is_test&&x.kind==='entry').reduce((s,x)=>s+Number(x.amount),0);const out=movements.filter(x=>x.kind!=='entry').reduce((s,x)=>s+Number(x.amount),0);const expected=Number(active.opening_fund)+sales.efectivo+entries-out;host.innerHTML=`<div class="card"><h3>Caja abierta · ${clean(active.business_date)}</h3><div class="row"><span>Fondo inicial</span><b>${fmt(active.opening_fund)}</b></div><div class="row"><span>Ventas en efectivo</span><b>${fmt(sales.efectivo)}</b></div><div class="row"><span>Entradas adicionales</span><b>${fmt(entries)}</b></div><div class="row"><span>Gastos y retiros</span><b>−${fmt(out)}</b></div><div class="divider"></div><div class="row"><b>Efectivo esperado</b><b>${fmt(expected)}</b></div><div class="divider"></div><div class="row"><span>Ventas tarjeta</span><b>${fmt(sales.tarjeta)}</b></div><div class="row"><span>Ventas transferencia</span><b>${fmt(sales.transferencia)}</b></div>${sales.otro?`<div class="notice">⚠️ ${fmt(sales.otro)} sin método de pago reconocido; revisa esas cuentas.</div>`:''}${sales.abiertas?`<div class="notice">⚠️ ${sales.abiertas} cuenta(s) abiertas. Debes cobrarlas antes de cerrar.</div>`:''}</div><div class="card"><h3>Registrar movimiento de efectivo</h3><label>Tipo de movimiento</label><select id="kindV31"><option value="expense">Gasto pagado de caja</option><option value="withdrawal">Retiro de efectivo</option><option value="entry">Entrada adicional (no venta)</option></select><label>Importe (MXN)</label><input id="movementAmountV31" type="number" min="0.01" step="0.01"><label>Motivo</label><input id="movementReasonV31" placeholder="Explica el movimiento"><button class="yellow" onclick="moveCashV31()">Guardar movimiento</button><div class="divider"></div><h3>Movimientos del turno</h3>${movements.length?movements.map(x=>`<div class="row"><span>${x.kind==='entry'?'Entrada':x.kind==='expense'?'Gasto':'Retiro'} · ${clean(x.reason)}</span><b>${x.kind==='entry'?'+':'−'}${fmt(x.amount)}</b></div>`).join(''):'<p>Sin movimientos.</p>'}</div><div class="card"><h3>Realizar cierre</h3><p>Cuenta físicamente todo el efectivo, incluyendo el fondo inicial.</p><label>Efectivo contado (MXN)</label><input id="countedV31" type="number" min="0" step="0.01" oninput="previewCashV31()"><label>Fondo que dejarás para el siguiente turno</label><input id="nextFundV31" type="number" min="0" step="0.01" oninput="previewCashV31()"><div id="previewV31" class="notice">Ingresa el efectivo contado para calcular la diferencia.</div><label>Observaciones</label><textarea id="notesV31" rows="3" placeholder="Faltantes, sobrantes o aclaraciones"></textarea><button class="yellow" onclick="closeCashV31()">Confirmar cierre de caja</button></div>`;window.expectedCashV31=expected;}
 host.insertAdjacentHTML('beforeend',`<div class="card"><h3>Historial de caja</h3>${rows.filter(x=>x.status==='closed').length?rows.filter(x=>x.status==='closed').map(x=>`<div style="padding:10px 0;border-bottom:1px solid #7775"><b>${clean(x.business_date)}</b><div class="row"><span>Fondo inicial</span><b>${fmt(x.opening_fund)}</b></div><div class="row"><span>Esperado / Contado</span><b>${fmt(x.expected_cash)} / ${fmt(x.counted_cash)}</b></div><div class="row"><span>Diferencia</span><b>${fmt(x.difference)}</b></div><div class="row"><span>Fondo reservado</span><b>${fmt(x.next_fund)}</b></div><div class="muted">${clean(x.notes)}</div></div>`).join(''):'Todavía no hay cierres guardados.'}</div>`);}catch(e){notice(e.message||String(e));}};
 window.startCashV31=async()=>{try{if(!confirm('¿Abrir caja con el fondo capturado?'))return;const {error}=await db.rpc('cash_open_v31',{p_fund:amount('fundV31')});if(error)throw error;await refreshCashV31();}catch(e){alert('No se abrió la caja: '+e.message);}};
 window.moveCashV31=async()=>{try{if(!active)throw Error('No hay caja abierta');const kind=field('kindV31').value,reason=field('movementReasonV31').value.trim(),value=amount('movementAmountV31');if(value<=0||!reason)throw Error('Captura importe positivo y motivo.');if(!confirm('¿Guardar '+fmt(value)+' como '+kind+'?'))return;const {error}=await db.rpc('cash_move_v31',{p_session:active.id,p_kind:kind,p_amount:value,p_reason:reason});if(error)throw error;await refreshCashV31();}catch(e){alert('No se guardó el movimiento: '+e.message);}};
 window.previewCashV31=()=>{try{const counted=amount('countedV31'),next=amount('nextFundV31');if(next>counted)throw Error('El fondo reservado no puede superar el efectivo contado.');const diff=counted-window.expectedCashV31;field('previewV31').innerHTML=`Diferencia: <b>${fmt(diff)}</b> (${diff<-.009?'faltante':diff>.009?'sobrante':'sin diferencia'})<div>Efectivo a retirar después del cierre: <b>${fmt(counted-next)}</b></div>`;}catch(e){field('previewV31').textContent=e.message;}};
-window.closeCashV31=async()=>{try{if(!active)throw Error('No hay caja abierta');const counted=amount('countedV31'),next=amount('nextFundV31'),notes=field('notesV31').value.trim();if(next>counted)throw Error('El fondo reservado supera el efectivo contado.');const diff=counted-window.expectedCashV31;if(Math.abs(diff)>.009&&!notes)throw Error('Escribe una observación para justificar la diferencia.');if(!confirm('¿Confirmas el cierre definitivo?\nEfectivo contado: '+fmt(counted)+'\nDiferencia: '+fmt(diff)+'\nFondo reservado: '+fmt(next)))return;const {error}=await db.rpc('cash_close_v31',{p_session:active.id,p_counted:counted,p_next:next,p_notes:notes});if(error)throw error;alert('Cierre guardado correctamente.');await refreshCashV31();}catch(e){alert('No se cerró la caja: '+e.message);}};
+window.closeCashV31=async()=>{try{if(!active)throw Error('No hay caja abierta');const counted=amount('countedV31'),next=amount('nextFundV31'),notes=field('notesV31').value.trim();if(next>counted)throw Error('El fondo reservado supera el efectivo contado.');const diff=counted-window.expectedCashV31;if(Math.abs(diff)>.009&&!notes)throw Error('Escribe una observación para justificar la diferencia.');if(!await coliseoConfirm('¿Confirmas el cierre definitivo?\nEfectivo contado: '+fmt(counted)+'\nDiferencia: '+fmt(diff)+'\nFondo reservado: '+fmt(next)))return;const {error}=await db.rpc('cash_close_v31',{p_session:active.id,p_counted:counted,p_next:next,p_notes:notes});if(error)throw error;coliseoNotice('Cierre guardado correctamente.');await refreshCashV31();}catch(e){alert('No se cerró la caja: '+e.message);}};
 block();
 })();
 </script>
@@ -1024,7 +1190,7 @@ const fmt=n=>money(Number(n||0));
 const safe=s=>esc(String(s??''));
 const allowed=()=>['admin','cashier'].includes(me?.role);
 const isAdmin=()=>me?.role==='admin';
-let session=null;
+let session=null,openingCash=false,closingCash=false;
 function amount(id){const raw=el(id)?.value?.trim()??'';if(!/^\d+(\.\d{1,2})?$/.test(raw))throw Error('Indica un importe válido con máximo dos decimales.');return Number(raw)}
 function setup(){
  const screen=el('cashV31');if(!screen)return;
@@ -1035,23 +1201,22 @@ function setup(){
  const top=cashier.querySelector('.top');top?.insertAdjacentElement('afterend',btn);
  }
 }
-async function paged(table,cols,field,value){const all=[];for(let i=0;i<10000;i+=500){let q=db.from(table).select(cols).range(i,i+499);if(field)q=q.eq(field,value);const {data,error}=await q;if(error)throw error;all.push(...(data||[]));if((data||[]).length<500)return all;}throw Error('Hay más de 10,000 registros; requiere ampliar la consulta.')}
-async function sales(date){const orders=await paged('orders','id,total,status,payment_method,business_date','business_date',date);const sums={cash:0,card:0,transfer:0,other:0,open:0};for(const o of orders){if(o.status==='open'){sums.open++;continue}if(o.status!=='closed')continue;const p=String(o.payment_method||'').trim().toLowerCase();const k=p==='efectivo'?'cash':p==='tarjeta'?'card':p==='transferencia'?'transfer':'other';sums[k]+=Number(o.total||0)}return sums}
+async function paged(table,cols,field,value){const all=[];for(let i=0;i<10000;i+=500){let q=db.from(table).select(cols).order('id').range(i,i+499);if(field)q=q.eq(field,value);const {data,error}=await q;if(error)throw error;all.push(...(data||[]));if((data||[]).length<500)return all;}throw Error('Hay más de 10,000 registros; requiere ampliar la consulta.')}
+async function sales(date,cutoff){const orders=await paged('orders','*','business_date',date);const payments=orders.some(o=>o.status==='closed'&&!o.is_test&&(!cutoff||!o.closed_at||o.closed_at>cutoff)&&String(o.payment_method||'').trim().toLowerCase()==='mixto')?await paged('order_payments','order_id,method,amount'):[];const sums={cash:0,card:0,transfer:0,other:0,open:0};const byOrder=new Map();for(const p of payments){if(!byOrder.has(p.order_id))byOrder.set(p.order_id,[]);byOrder.get(p.order_id).push(p)}for(const o of orders){if(o.status==='open'){sums.open++;continue}if(o.status!=='closed'||o.is_test||(cutoff&&o.closed_at&&o.closed_at<=cutoff))continue;const method=String(o.payment_method||'').trim().toLowerCase();if(method==='mixto'){const parts=byOrder.get(o.id)||[];if(Math.abs(parts.reduce((n,p)=>n+Number(p.amount),0)-Number(o.total))>0.001)throw Error('Cobro mixto incompleto: '+o.id);for(const p of parts){const k=p.method==='Efectivo'?'cash':p.method==='Tarjeta'?'card':p.method==='Transferencia'?'transfer':'other';sums[k]+=Number(p.amount)}continue}const k=method==='efectivo'?'cash':method==='tarjeta'?'card':method==='transferencia'?'transfer':'other';sums[k]+=Number(o.total||0)}return sums}
 const errorBox=e=>{const host=el('cashContentV31');if(host)host.innerHTML='<div class="notice">'+safe(e?.message||e)+'</div><button class="yellow" onclick="refreshCashV31()">Reintentar</button>'};
 window.openCashV31=async()=>{if(!allowed()){alert('Sin acceso a Caja diaria.');return}setup();show('cashV31');await window.refreshCashV31()};
 window.refreshCashV31=async()=>{
  if(!allowed())return;setup();const host=el('cashContentV31');if(!host)return;host.textContent='Consultando caja…';
  try{
- const {data,error}=await db.from('cash_sessions_v31').select('*').order('opened_at',{ascending:false}).limit(100);if(error)throw error;
- const rows=data||[];session=rows.find(x=>x.status==='open')||null;
+ const rows=await paged('cash_sessions_v31','*');rows.sort((a,b)=>String(b.opened_at).localeCompare(String(a.opened_at)));session=rows.find(x=>x.status==='open')||null;
  if(!session){host.innerHTML='<div class="card"><h3>Abrir caja</h3><p>Captura el fondo que se recibe al iniciar el turno. El fondo no es una venta.</p><label>Fondo inicial (MXN)</label><input id="fundV31" type="number" min="0" step="0.01" placeholder="Ej. 1000.00"><button class="yellow" onclick="startCashV31()">Abrir caja</button></div>'}
  else{
- const movements=await paged('cash_movements_v31','id,session_id,created_at,created_by,kind,amount,reason,business','session_id',session.id);
+ const movements=await paged('cash_movements_v31','*','session_id',session.id);
  movements.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
- const entries=movements.filter(x=>x.kind==='entry').reduce((s,x)=>s+Number(x.amount),0);
- const outgoing=movements.filter(x=>x.kind!=='entry').reduce((s,x)=>s+Number(x.amount),0);
+ const entries=movements.filter(x=>!x.is_test&&x.kind==='entry').reduce((s,x)=>s+Number(x.amount),0);
+ const outgoing=movements.filter(x=>!x.is_test&&x.kind!=='entry').reduce((s,x)=>s+Number(x.amount),0);
  let salesData=null,expected=null;
- if(isAdmin()){salesData=await sales(session.business_date);expected=Number(session.opening_fund)+salesData.cash+entries-outgoing;window.expectedCashV31=expected;}
+ if(isAdmin()){const cutoff=rows.filter(r=>r.status==='closed'&&r.business_date===session.business_date).map(r=>r.closed_at).filter(Boolean).sort().at(-1);salesData=await sales(session.business_date,cutoff);expected=Number(session.opening_fund)+salesData.cash+entries-outgoing;window.expectedCashV31=expected;}
  const cashSummary=isAdmin()?`<div class="row"><span>Ventas en efectivo</span><b>${fmt(salesData.cash)}</b></div><div class="row"><span>Tarjeta</span><b>${fmt(salesData.card)}</b></div><div class="row"><span>Transferencia</span><b>${fmt(salesData.transfer)}</b></div>${salesData.other?'<div class="notice">⚠️ Pagos no reconocidos: '+fmt(salesData.other)+'</div>':''}${salesData.open?'<div class="notice">⚠️ Hay '+salesData.open+' cuenta(s) abierta(s). Deben cobrarse antes del cierre.</div>':''}<div class="divider"></div><div class="row"><b>Efectivo esperado</b><b>${fmt(expected)}</b></div>`:'<div class="muted">El conteo y cierre definitivo están reservados a Administración.</div>';
  const close=isAdmin()?`<div class="card"><h3>🔒 Cierre definitivo · Solo Administración</h3><p>Cuenta físicamente todo el efectivo, incluido el fondo.</p><label>Efectivo contado</label><input id="countedV31" type="number" min="0" step="0.01" oninput="previewCashV31()"><label>Fondo para el siguiente turno</label><input id="nextFundV31" type="number" min="0" step="0.01" oninput="previewCashV31()"><div id="previewV31" class="notice">Captura ambos importes.</div><label>Observaciones</label><textarea id="notesV31" placeholder="Aclaraciones o motivos de diferencias"></textarea><button class="yellow" onclick="closeCashV31()">Confirmar cierre definitivo</button></div>`:'';
  host.innerHTML=`<div class="card"><h3>Caja abierta · ${safe(session.business_date)}</h3><div class="row"><span>Fondo inicial</span><b>${fmt(session.opening_fund)}</b></div><div class="row"><span>Entradas adicionales</span><b>${fmt(entries)}</b></div><div class="row"><span>Gastos y retiros</span><b>−${fmt(outgoing)}</b></div>${cashSummary}</div><div class="card"><h3>Registrar movimiento de efectivo</h3><label>Tipo</label><select id="kindV31"><option value="expense">Gasto pagado de caja</option><option value="withdrawal">Retiro de efectivo</option><option value="entry">Entrada adicional (no venta)</option></select><label>Negocio al que corresponde</label><select id="businessV32"><option value="General">General · Coliseo</option><option value="Cuervos Pizza">Cuervo’s Pizza</option><option value="EL CLúB">EL CLúB</option></select><label>Importe (MXN)</label><input id="movementAmountV31" type="number" min="0.01" step="0.01"><label>Motivo obligatorio</label><textarea id="movementReasonV31" maxlength="500" placeholder="Explica qué se pagó o por qué se movió el efectivo"></textarea><button id="saveMovementV32" class="yellow" onclick="moveCashV31()">Guardar movimiento</button><div class="divider"></div><h3>Movimientos del turno</h3>${movements.length?movements.map(x=>`<div class="card"><div class="row"><b>${x.kind==='entry'?'Entrada':x.kind==='expense'?'Gasto':'Retiro'} · ${safe(businessName(x.business||'General'))}</b><b>${x.kind==='entry'?'+':'−'}${fmt(x.amount)}</b></div><div>${safe(x.reason)}</div><div class="muted">${stamp(x.created_at)} · Usuario: ${safe(x.created_by||'Sin identificar')}</div></div>`).join(''):'<div class="muted">Sin movimientos registrados.</div>'}</div>${close}`;
@@ -1059,14 +1224,199 @@ window.refreshCashV31=async()=>{
  if(isAdmin())host.insertAdjacentHTML('beforeend',`<div class="card"><h3>Historial de cierres</h3>${rows.filter(x=>x.status==='closed').length?rows.filter(x=>x.status==='closed').map(x=>`<div class="card"><b>${safe(x.business_date)}</b><div>Fondo: ${fmt(x.opening_fund)}</div><div>Esperado: ${fmt(x.expected_cash)} · Contado: ${fmt(x.counted_cash)}</div><div>Diferencia: ${fmt(x.difference)}</div><div>Fondo reservado: ${fmt(x.next_fund)}</div><div class="muted">${safe(x.notes||'')}</div></div>`).join(''):'Aún no hay cierres.'}</div>`);
  }catch(e){errorBox(e)}
 };
-window.startCashV31=async()=>{if(!allowed())return;try{const fund=amount('fundV31');if(!confirm('¿Abrir caja con fondo de '+fmt(fund)+'?'))return;const {error}=await db.rpc('cash_open_v31',{p_fund:fund});if(error)throw error;await window.refreshCashV31()}catch(e){alert('No se abrió caja: '+e.message)}};
+window.startCashV31=async()=>{if(!allowed()||openingCash)return;try{openingCash=true;const fund=amount('fundV31');if(!confirm('¿Abrir caja con fondo de '+fmt(fund)+'?'))return;const {error}=await db.rpc('cash_open_v31',{p_fund:fund});if(error)throw error;await window.refreshCashV31()}catch(e){alert('No se abrió caja: '+e.message)}finally{openingCash=false}};
 window.moveCashV31=async()=>{if(!allowed())return;const btn=el('saveMovementV32');if(btn?.disabled)return;try{if(!session)throw Error('No hay caja abierta.');const kind=el('kindV31').value,business=el('businessV32').value,reason=el('movementReasonV31').value.trim(),value=amount('movementAmountV31');if(value<=0||!reason)throw Error('Indica un importe positivo y el motivo obligatorio.');if(reason.length>500)throw Error('El motivo supera 500 caracteres.');if(!confirm('¿Registrar '+fmt(value)+' como '+kind+' de '+business+'?'))return;if(btn)btn.disabled=true;const {error}=await db.rpc('cash_move_v32',{p_session:session.id,p_kind:kind,p_amount:value,p_reason:reason,p_business:business});if(error)throw error;await window.refreshCashV31()}catch(e){alert('No se guardó el movimiento: '+e.message)}finally{if(btn?.isConnected)btn.disabled=false}};
 window.previewCashV31=()=>{if(!isAdmin())return;try{const counted=amount('countedV31'),next=amount('nextFundV31');if(next>counted)throw Error('El fondo reservado supera el efectivo contado.');const diff=counted-window.expectedCashV31;el('previewV31').innerHTML='Diferencia: <b>'+fmt(diff)+'</b> ('+(diff<-.009?'faltante':diff>.009?'sobrante':'sin diferencia')+')<div>Efectivo que se retira después del cierre: <b>'+fmt(counted-next)+'</b></div>'}catch(e){el('previewV31').textContent=e.message}};
-window.closeCashV31=async()=>{if(!isAdmin()){alert('Solo Administración puede cerrar la caja.');return}try{if(!session)throw Error('No hay caja abierta.');const counted=amount('countedV31'),next=amount('nextFundV31'),notes=el('notesV31').value.trim();if(next>counted)throw Error('El fondo reservado supera el efectivo contado.');const diff=counted-window.expectedCashV31;if(Math.abs(diff)>.009&&!notes)throw Error('Escribe una observación para justificar la diferencia.');if(!confirm('¿Confirmar el cierre definitivo?\nContado: '+fmt(counted)+'\nDiferencia: '+fmt(diff)+'\nFondo reservado: '+fmt(next)))return;const {error}=await db.rpc('cash_close_v31',{p_session:session.id,p_counted:counted,p_next:next,p_notes:notes});if(error)throw error;alert('Cierre guardado correctamente.');await window.refreshCashV31()}catch(e){alert('No se cerró la caja: '+e.message)}};
+window.closeCashV31=async()=>{if(!isAdmin()){alert('Solo Administración puede cerrar la caja.');return}if(closingCash)return;try{closingCash=true;if(!session)throw Error('No hay caja abierta.');const counted=amount('countedV31'),next=amount('nextFundV31'),notes=el('notesV31').value.trim();if(next>counted)throw Error('El fondo reservado supera el efectivo contado.');const diff=counted-window.expectedCashV31;if(!notes)throw Error('Escribe una observación de cierre (o Sin incidencias). El servidor recalculará las ventas al confirmar.');if(!await coliseoConfirm('¿Confirmar el cierre definitivo?\nContado: '+fmt(counted)+'\nDiferencia: '+fmt(diff)+'\nFondo reservado: '+fmt(next)))return;const {error}=await db.rpc('cash_close_v31',{p_session:session.id,p_counted:counted,p_next:next,p_notes:notes});if(error)throw error;coliseoNotice('Cierre guardado correctamente.');await window.refreshCashV31()}catch(e){alert('No se cerró la caja: '+e.message)}finally{closingCash=false}};
 setup();
 })();
 
 </script>
 
+<script>
+/* V34: vista previa segura de administración; no altera datos. */
+window.preparationLocalRoutesV34={};
+function preparationRouteLocalV34(el){
+ if(typeof me==="undefined"||me?.role!=="admin")return;
+ window.preparationLocalRoutesV34[el.getAttribute("data-prep-route")]=el.value;
+ preparationPreviewV34();
+}
+setInterval(()=>{const pane=document.getElementById("preparationPreviewV34");if(pane?.classList.contains("on")&&typeof me!=="undefined"&&me?.role==="admin")preparationPreviewV34()},20000);
+async function preparationPreviewV34(){
+ if(typeof me==="undefined"||me?.role!=="admin"){alert("Solo administración");return}
+ show("preparationPreviewV34");
+ const host=document.getElementById("preparationPreviewContentV34");
+ host.textContent="Consultando comandas abiertas…";
+ try{
+  const {data:orders,error:oe}=await db.from("orders").select("id,table_number,order_type,delivery_platform,notes,opened_at").eq("status","open").order("opened_at",{ascending:false});
+  if(oe)throw oe;
+  const ids=(orders||[]).map(o=>o.id);
+  if(!ids.length){host.innerHTML='<div class="empty">No hay comandas abiertas.</div>';return}
+  const {data:lines,error:le}=await db.from("order_items").select("id,order_id,item_name,quantity,business,created_at").in("order_id",ids).order("created_at",{ascending:true});
+  if(le)throw le;
+  const byId=new Map((orders||[]).map(o=>[o.id,o]));
+  const buckets={kitchen:[],bar:[],other:[]};
+  const {data:products,error:pe}=await db.from("menu_items").select("id,name,business").order("name");
+  if(pe)throw pe;
+  const productIds=new Map((products||[]).map(p=>[p.id,p]));
+  const routingHost=document.getElementById("preparationRoutingEditorV34");
+  routingHost.innerHTML=(products||[]).map(p=>'<div class="row" style="margin-top:9px"><span>'+esc(p.name)+' · '+esc(businessName(p.business))+'</span><select data-prep-route="'+esc(p.id)+'" onchange="preparationRouteLocalV34(this)"><option value="kitchen">🍳 Cocina</option><option value="bar">🍹 Barra</option><option value="other">Sin clasificar</option></select></div>').join("")||'<div class="empty">Sin productos.</div>';
+  for(const el of routingHost.querySelectorAll("[data-prep-route]")){const id=el.getAttribute("data-prep-route"),p=productIds.get(id);el.value=window.preparationLocalRoutesV34?.[id]||(p?.business==="Cuervos Pizza"?"kitchen":p?.business==="EL CLúB"?"bar":"other")}
+  const nameRoute=new Map((products||[]).map(p=>[p.name+"|"+p.business,window.preparationLocalRoutesV34?.[p.id]||(p.business==="Cuervos Pizza"?"kitchen":p.business==="EL CLúB"?"bar":"other")]));
+  
+  for(const x of lines||[]){
+   const station=nameRoute.get(x.item_name+"|"+x.business)||(x.business==="Cuervos Pizza"?"kitchen":x.business==="EL CLúB"?"bar":"other");
+   buckets[station].push({x,o:byId.get(x.order_id)});
+  }
+  const now=Date.now();
+  const elapsed=(created)=>{const seconds=Math.max(0,Math.floor((now-new Date(created).getTime())/1000));return Math.floor(seconds/60)+" min "+String(seconds%60).padStart(2,"0")+" s"};
+  const label=(o)=>o.order_type==="delivery"?"Delivery":o.order_type==="takeaway"?"Para llevar":"Mesa "+(o.table_number||"sin número");
+  const section=(title,list,station)=>'<h3 class="section">'+title+' · '+list.length+'</h3>'+(list.map(({x,o})=>{const minutes=Math.max(0,(now-new Date(x.created_at).getTime())/60000),warn=station==="bar"?5:10,late=station==="bar"?10:20;const state=minutes>=late?"RETRASO":minutes>=warn?"ATENCIÓN":"EN TIEMPO",badge=minutes>=late?"out":minutes>=warn?"low":"open";return '<div class="card"><div class="row"><b>'+esc(label(o||{}))+'</b><span class="badge '+badge+'">'+state+' · '+esc(elapsed(x.created_at))+'</span></div><div>'+Number(x.quantity||0)+' × '+esc(x.item_name||"Artículo")+'</div>'+(o?.notes?'<div class="muted">Nota de cuenta: '+esc(o.notes)+'</div>':"")+'<div class="muted">Registrado: '+esc(new Date(x.created_at).toLocaleString("es-MX"))+'</div></div>'}).join("")||'<div class="empty">Sin artículos.</div>');
+  host.innerHTML=section("🍳 Cocina · clasificación provisional",buckets.kitchen,"kitchen")+section("🍹 Barra · clasificación provisional",buckets.bar,"bar")+(buckets.other.length?section("Sin clasificación",buckets.other,"other"):"");
+ }catch(e){host.textContent="No se pudo consultar la vista previa: "+(e.message||String(e))}
+}
+</script>
+<script>
+/* Cocina/Barra V35: acceso y cambios de estado verificados por RPC en Supabase. */
+let prepStationV35="kitchen",prepBusyV35=null,prepVersionV35=0;
+const prepUpdatingV35=new Set();
+async function prepOpenV35(station){if(!featureReady("preparation"))return;
+ if(!["kitchen","bar"].includes(station))return;
+ if(!me?.active||!["admin",station].includes(me.role)){coliseoNotice("No autorizado");return}
+ prepStationV35=station;prepVersionV35++;show("prepBoardV35");
+ document.getElementById("prepBoardContentV35").textContent="Cargando pedidos…";
+ document.getElementById("prepBoardTitleV35").textContent=station==="kitchen"?"🍳 Cocina":"🍹 Barra";
+ document.getElementById("prepBoardRoleV35").textContent=me.role==="admin"?"ADMINISTRADOR":"PERSONAL DE PREPARACIÓN";
+ document.getElementById("prepAdminNavV35").classList.toggle("hidden",me.role!=="admin");
+ await prepRefreshV35();
+}
+async function prepRefreshV35(){if(!featureReady("preparation"))return;
+ if(!me?.active||!["admin",prepStationV35].includes(me.role)||!document.getElementById("prepBoardV35").classList.contains("on"))return;
+ const version=prepVersionV35;
+ if(prepBusyV35===version)return;
+ prepBusyV35=version;
+ const host=document.getElementById("prepBoardContentV35");
+ try{
+ const station=prepStationV35;
+ const [board,settings]=await Promise.all([db.rpc("prep_get_board",{p_station:station}),db.rpc("prep_get_settings",{p_station:station})]);
+ if(version!==prepVersionV35||!me?.active||!["admin",station].includes(me.role)||!document.getElementById("prepBoardV35").classList.contains("on"))return;
+ if(board.error)throw board.error;
+ if(settings.error)throw settings.error;
+ const threshold=settings.data;
+ if(!threshold||!Number.isFinite(Number(threshold.warning_minutes))||Number(threshold.warning_minutes)<1||!Number.isFinite(Number(threshold.late_minutes))||Number(threshold.late_minutes)<=Number(threshold.warning_minutes))throw Error("Configura los tiempos de esta estación desde Administración.");
+ const tickets=board.data||[];
+ const html=(status,title)=>'<h3 class="section">'+title+' · '+tickets.filter(t=>t.status===status).length+'</h3>'+tickets.filter(t=>t.status===status).map(t=>{
+ const elapsedMs=Math.max(0,(status==="ready"&&t.ready_at?new Date(t.ready_at).getTime():Date.now())-new Date(t.queued_at).getTime());
+ const min=Math.floor(elapsedMs/60000);
+ const duration=min<1?Math.max(0,Math.round(elapsedMs/1000))+" seg":min+" min";
+ const urgency=status==="ready"?"✓ Terminado":min>=threshold.late_minutes?"🔴 Retrasado":min>=threshold.warning_minutes?"🟡 Atención":"🟢 En tiempo";
+ const location=t.order_type==="takeaway"?"Para llevar":t.order_type==="delivery"?"Delivery · "+(t.delivery_platform||""):"Mesa "+(t.table_number||"sin número");
+ const next=status==="pending"?"preparing":status==="preparing"?"ready":null;
+ return '<div class="card"><div class="row"><b>'+esc(location)+'</b><b>'+urgency+' · '+duration+'</b></div><div><b>'+Number(t.quantity)+' × '+esc(t.item_name)+'</b></div>'+(t.order_notes?'<div class="muted">Notas de cuenta: '+esc(t.order_notes)+'</div>':"")+(next?'<button class="yellow" onclick="prepAdvanceV35(\''+t.id+'\',\''+next+'\',this)">'+(next==="preparing"?"▶ Preparando":"✓ Listo")+'</button>':'<span class="badge">Listo</span>')+'</div>';
+ }).join("")||'<div class="empty">Sin artículos</div>';
+ host.innerHTML=html("pending","Pendiente")+html("preparing","Preparando")+html("ready","Listo");
+ }catch(e){if(version===prepVersionV35)host.textContent="Error al cargar preparación: "+(e.message||String(e))}
+ finally{if(prepBusyV35===version)prepBusyV35=null}
+}
+async function prepAdvanceV35(id,status,button){if(!featureReady("preparation"))return;
+ if(!me?.active||!["admin",prepStationV35].includes(me.role)||!["preparing","ready"].includes(status)||prepUpdatingV35.has(id))return;
+ const version=prepVersionV35;
+ prepUpdatingV35.add(id);if(button)button.disabled=true;
+ try{
+ const r=await db.rpc("prep_advance_ticket",{p_item:id,p_status:status});
+ if(r.error)throw r.error;
+ }catch(e){coliseoNotice("No se pudo actualizar: "+(e.message||String(e)))}
+ finally{
+ prepUpdatingV35.delete(id);if(button)button.disabled=false;
+ if(version===prepVersionV35)await prepRefreshV35();
+ }
+}
+async function prepReadAllV35(table,columns,key){
+ const rows=[];
+ for(let offset=0;;offset+=500){
+  const {data,error}=await db.from(table).select(columns).order(key).range(offset,offset+499);
+  if(error)throw error;
+  rows.push(...(data||[]));if((data||[]).length<500)return rows;
+ }
+}
+async function prepConfigV35(){if(!featureReady("preparation"))return;
+ if(me?.role!=="admin"||!me.active)return;
+ show("prepConfigV35");
+ const host=document.getElementById("prepConfigContentV35");host.textContent="Cargando…";
+ let products,routes,settings;
+ try{
+ const result=await Promise.all([prepReadAllV35("menu_items","id,name,business","id"),prepReadAllV35("preparation_item_routes","*","menu_item_id"),prepReadAllV35("preparation_settings","*","station")]);
+ [products,routes,settings]=result.map(data=>({data}));
+ products.data.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ }catch(e){host.textContent="No se pudo cargar configuración: "+(e.message||String(e));return}
+ if(me?.role!=="admin"||!me.active||!document.getElementById("prepConfigV35").classList.contains("on"))return;
+ const map=new Map((routes.data||[]).map(x=>[x.menu_item_id,x.station]));
+ host.innerHTML=(settings.data||[]).map(x=>'<div class="card"><b>'+(x.station==="kitchen"?"🍳 Cocina":"🍹 Barra")+'</b><div class="row"><label>Advertencia (min)<input type="number" min="1" id="warn_'+x.station+'" value="'+Number(x.warning_minutes)+'"></label><label>Retraso (min)<input type="number" min="2" id="late_'+x.station+'" value="'+Number(x.late_minutes)+'"></label></div><button class="dark" onclick="prepSaveThresholdV35(\''+x.station+'\',this)">Guardar tiempos</button></div>').join("")+'<div class="notice">La estación se aplica a los artículos nuevos. Los pedidos ya registrados conservan su estación de preparación.</div><h3 class="section">Productos</h3>'+(products.data||[]).map(p=>'<div class="row card"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(businessName(p.business))+'</div></div><select data-saved="'+(map.get(p.id)||(p.business==="Cuervos Pizza"?"kitchen":p.business==="EL CLúB"?"bar":"none"))+'" aria-label="Estación de preparación" onchange="prepSaveRouteV35(\''+p.id+'\',this.value,this)"><option value="kitchen" '+((map.get(p.id)||(p.business==="Cuervos Pizza"?"kitchen":p.business==="EL CLúB"?"bar":"none"))==="kitchen"?"selected":"")+'>Cocina</option><option value="bar" '+((map.get(p.id)||(p.business==="Cuervos Pizza"?"kitchen":p.business==="EL CLúB"?"bar":"none"))==="bar"?"selected":"")+'>Barra</option><option value="none" '+((map.get(p.id)||(p.business==="Cuervos Pizza"?"kitchen":p.business==="EL CLúB"?"bar":"none"))==="none"?"selected":"")+'>Ninguna</option></select></div>').join("");
+}
+async function prepSaveRouteV35(id,station,input){if(!featureReady("preparation"))return;
+ if(me?.role!=="admin"||!me.active||!["kitchen","bar","none"].includes(station))return;
+ if(input)input.disabled=true;
+ try{
+ const r=await db.rpc("prep_update_route",{p_menu_item:id,p_station:station});
+ if(r.error)throw r.error;
+ if(input)input.dataset.saved=station;
+ }catch(e){if(input)input.value=input.dataset.saved;coliseoNotice("No se guardó la estación: "+(e.message||String(e)))}
+ finally{if(input)input.disabled=false}
+}
+async function prepSaveThresholdV35(station,button){if(!featureReady("preparation"))return;
+ if(me?.role!=="admin"||!me.active||!["kitchen","bar"].includes(station))return;
+ const key="settings:"+station;
+ if(prepUpdatingV35.has(key))return;
+ const warning_minutes=Number(document.getElementById("warn_"+station).value),late_minutes=Number(document.getElementById("late_"+station).value);
+ if(!Number.isInteger(warning_minutes)||!Number.isInteger(late_minutes)||warning_minutes<1||late_minutes<=warning_minutes){coliseoNotice("El retraso debe ser mayor que la advertencia.");return}
+ prepUpdatingV35.add(key);if(button)button.disabled=true;
+ try{
+ const r=await db.rpc("prep_update_settings",{p_station:station,p_warning:warning_minutes,p_late:late_minutes});
+ if(r.error)throw r.error;
+ coliseoNotice("Tiempos guardados");
+ }catch(e){coliseoNotice("No se guardaron los tiempos: "+(e.message||String(e)))}
+ finally{prepUpdatingV35.delete(key);if(button)button.disabled=false}
+}
+setInterval(()=>{if(document.getElementById("prepBoardV35")?.classList.contains("on"))prepRefreshV35()},15000);
+</script>
+<script>
+async function qrManageOpen(){if(!featureReady("qr"))return;if(!me||!["admin","staff","cashier"].includes(me.role))return;show("qrManageScreen");document.getElementById("qrAdminTools").style.display=me.role==="admin"?"block":"none";await qrManageRefresh()}
+function qrManageBack(){if(me?.role==="admin")goAdmin();else if(me?.role==="cashier")caja();else staff()}
+async function qrGenerateCode(){if(!featureReady("qr"))return;if(me?.role!=="admin")return;const a=new Uint32Array(1);crypto.getRandomValues(a);const code=String(a[0]%1000000).padStart(6,"0");const {error}=await db.rpc("qr_rotate_code",{p_code:code});if(error){alert(error.message);return}document.getElementById("qrNewCode").textContent=code}
+async function qrManageRefresh(){if(!featureReady("qr"))return;const host=document.getElementById("qrStaffRequests");const {data,error}=await db.rpc("qr_staff_requests");if(error){host.textContent=error.message;return}host.replaceChildren();if(!data?.length){host.textContent="No hay solicitudes pendientes.";return}for(const r of data){const card=document.createElement("div");card.className="card";const p=document.createElement("p");p.textContent="Cliente: "+r.customer;card.append(p);const tableSelect=document.createElement("select");tableSelect.setAttribute("aria-label","Seleccionar número de mesa");const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Selecciona la mesa";tableSelect.append(placeholder);for(let n=1;n<=99;n++){const o=document.createElement("option");o.value=String(n);o.textContent="Mesa "+n;tableSelect.append(o)}card.append(tableSelect);for(const [label,ok] of [["Autorizar",true],["Rechazar",false]]){const b=document.createElement("button");b.textContent=label;b.className=ok?"yellow":"dark";b.onclick=()=>qrReview(r.id,ok,ok?tableSelect.value:null);card.append(b)}host.append(card)}}
+async function qrReview(id,approve,table){if(!featureReady("qr"))return;if(approve&&!table){alert("Selecciona la mesa antes de autorizar");return}if(!confirm(approve?"¿Verificaste físicamente la mesa y su cuenta abierta?":"¿Rechazar esta solicitud?"))return;const {error}=await db.rpc("qr_review_request",{p_request:id,p_approve:approve,p_table:table});if(error)alert(error.message);await qrManageRefresh()}
+</script><script src="js/management.js"></script><script src="js/team.js"></script><script src="js/reports.js"></script>
+
+<dialog id="coliseoNotice" aria-labelledby="coliseoNoticeTitle" style="background:#191919;color:#fff;border:1px solid #766124;border-radius:20px;padding:24px;width:calc(100% - 48px);max-width:440px;box-sizing:border-box">
+<h2 id="coliseoNoticeTitle" style="margin-top:0">Coliseo Manager</h2>
+<p id="coliseoNoticeText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+<form method="dialog"><button class="yellow" autofocus style="width:100%">Aceptar</button></form>
+</dialog>
+<style>#coliseoNotice::backdrop{background:rgba(0,0,0,.7)}</style>
+<script>
+function coliseoNotice(message){
+ const dialog=document.getElementById("coliseoNotice");
+ document.getElementById("coliseoNoticeText").textContent=String(message);
+ if(!dialog.open)dialog.showModal();
+}
+</script>
+
+<dialog id="coliseoConfirm" aria-labelledby="coliseoConfirmTitle" style="background:#191919;color:#fff;border:1px solid #766124;border-radius:20px;padding:24px;width:calc(100% - 48px);max-width:440px;box-sizing:border-box">
+<h2 id="coliseoConfirmTitle" style="margin-top:0">Coliseo Manager</h2>
+<p id="coliseoConfirmText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+<form method="dialog" style="display:flex;gap:12px"><button class="dark" value="cancel" autofocus>Cancelar</button><button class="yellow" value="accept">Confirmar</button></form>
+</dialog>
+<style>#coliseoConfirm::backdrop{background:rgba(0,0,0,.7)}</style>
+<script>
+function coliseoConfirm(message){
+ const dialog=document.getElementById("coliseoConfirm");
+ document.getElementById("coliseoConfirmText").textContent=String(message);
+ dialog.returnValue="";
+ return new Promise(resolve=>{
+  dialog.addEventListener("close",()=>resolve(dialog.returnValue==="accept"),{once:true});
+  dialog.showModal();
+ });
+}
+</script>
 </body>
 </html>

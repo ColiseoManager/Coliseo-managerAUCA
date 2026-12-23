@@ -1,0 +1,31 @@
+{
+  "name": "coliseo-manager-preview",
+  "version": "3.3.0-preview",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-preview.cjs",
+    "build:preview": "node scripts/build-preview.cjs",
+    "test": "node tests/browser.cjs && node tests/database.cjs && node tests/integration.cjs && node tests/migrations.cjs && node tests/migration-history.cjs",
+    "test:preview": "node tests/preview-runner.cjs",
+    "build:release": "node scripts/build-release.cjs",
+    "test:release": "node tests/release.cjs",
+    "test:features": "node tests/features.cjs",
+    "verify": "npm test && npm run test:current && npm run test:features && npm run test:finance && npm run test:team && npm run test:preparation && npm run test:inventory && npm run test:reports && npm run test:release && npm run test:preview",
+    "test:finance": "node tests/finance.cjs",
+    "test:team": "node tests/team.cjs",
+    "test:preparation": "node tests/preparation.cjs",
+    "test:inventory": "node tests/inventory-ui.cjs && node tests/inventory-db.cjs",
+    "test:reports": "node tests/reports.cjs && node tests/reports-ui.cjs",
+    "test:current": "node tests/current-schema.cjs && node tests/integration.cjs --current-schema"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.14",
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
